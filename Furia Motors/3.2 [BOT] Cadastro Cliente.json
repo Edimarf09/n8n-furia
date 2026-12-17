@@ -1,0 +1,298 @@
+{
+  "name": "3.2 [BOT] Cadastro Cliente",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "contexto_completo"
+            },
+            {
+              "name": "pessoa_id"
+            },
+            {
+              "name": "telefone"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -544,
+        80
+      ],
+      "id": "9219d183-0087-424a-9298-96a74b61e766",
+      "name": "Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normaliza o telefone para o formato do systemid: 55 + DDD + 9 + 8 digitos (13 digitos)\nlet tel = String($('Workflow Trigger').first().json.telefone || '').replace(/\\D/g, '');\n\nif (!tel.startsWith('55')) tel = '55' + tel;\n\nconst ddd = tel.substring(2, 4);\nlet resto = tel.substring(4);\n\n// Se for celular sem o 9 (8 digitos), adiciona o 9\nif (resto.length === 8) {\n  resto = '9' + resto;\n}\n\nconst systemid = '55' + ddd + resto;\n\nreturn [{ json: { systemid } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        80
+      ],
+      "id": "169d058a-cc51-46e9-b863-1cb54ce06a6a",
+      "name": "Normalizar Telefone"
+    },
+    {
+      "parameters": {
+        "url": "=https://twenty.example.com/rest/people?filter=systemid[eq]:{{ $('Normalizar Telefone').first().json.systemid }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        640,
+        80
+      ],
+      "id": "8039d5cf-3391-4327-964b-bc588a0b5978",
+      "name": "Buscar Pessoa por SystemID",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "TwentyHeaderToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# Cadastro Cliente (via systemid)",
+        "height": 288,
+        "width": 1920
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -384,
+        -48
+      ],
+      "typeVersion": 1,
+      "id": "d6b2c981-403f-49c7-9b45-12aad508e1a1",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "jsCode": "const contexto = $('Workflow Trigger').first().json.contexto_completo.replace(/\\n/g, '; ');\n\nconst systemPrompt = `Você extrai dados do cliente de uma conversa de WhatsApp entre o atendente (Max) e o cliente. Use o CONTEXTO da conversa para interpretar respostas curtas ou ambíguas — o cliente raramente escreve frases completas.\n\nRetorne APENAS JSON sem markdown: {\"cpf\":\"\",\"data_nascimento\":\"DD/MM/AAAA\",\"endereco\":\"\",\"email\":\"\",\"possui_cnh\":true/false}.\n\nINTERPRETAÇÃO DE possui_cnh: olhe a ÚLTIMA pergunta do atendente antes da resposta do cliente. Se o atendente perguntou sobre CNH/carteira e o cliente respondeu de forma afirmativa (ex: \"s\", \"sim\", \"tenho\", \"possuo\", \"positivo\", \"isso\", \"tenho sim\", \"👍\"), retorne true. Se respondeu de forma negativa (ex: \"n\", \"não\", \"nao\", \"não tenho\", \"ainda não\"), retorne false. Se o assunto CNH não apareceu na conversa, retorne null. NUNCA interprete um \"s\"/\"n\" solto sem olhar a pergunta que veio antes.\n\npossui_cnh é booleano (true/false) ou null, NUNCA string. Qualquer outro campo não informado use null. CPF: extraia só os dígitos, ignore pontos e traços.`;\n\nconst payload = {\n  model: \"gpt-4o-mini\",\n  input: [\n    { role: \"system\", content: systemPrompt },\n    { role: \"user\", content: contexto }\n  ],\n  temperature: 0.1,\n  max_output_tokens: 300\n};\n\nreturn [{ json: { payload: JSON.stringify(payload) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        80
+      ],
+      "id": "d8ebbb69-5479-479d-9108-282a8864b1a3",
+      "name": "Extrair Dados do Cliente"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/responses",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.payload }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        192,
+        80
+      ],
+      "id": "d04921a4-b6bd-4f7a-9a0d-ba9579979db4",
+      "name": "OpenAi Extrator",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\n\n// extrai o texto da resposta da OpenAI (Responses API)\nlet raw = (\n  r.output_text ||\n  r.output?.find(o => o.type === \"message\")?.content?.find(c => c.type === \"output_text\")?.text ||\n  \"\"\n);\n\n// tira blocos markdown\nraw = String(raw).replace(/```json|```/gi, \"\").trim();\n\n// pega só o objeto JSON do meio (do primeiro { até o último })\nconst ini = raw.indexOf(\"{\");\nconst fim = raw.lastIndexOf(\"}\");\nif (ini !== -1 && fim !== -1 && fim > ini) {\n  raw = raw.slice(ini, fim + 1);\n}\n\nlet dados;\ntry {\n  dados = JSON.parse(raw);\n} catch {\n  return [{ json: { erro: true, raw } }];\n}\n\nconst systemid = $('Normalizar Telefone').first().json.systemid;\n\nreturn [{ json: {\n  ...dados,\n  systemid,\n  erro: false\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        80
+      ],
+      "id": "ea490c00-c871-4645-82b0-475ca4b9e105",
+      "name": "Parsear Dados Extraidos"
+    },
+    {
+      "parameters": {
+        "jsCode": "const dados = $('Parsear Dados Extraidos').first().json;\nconst busca = $input.first().json;\n\nconst pessoa = busca && busca.data && busca.data.people ? busca.data.people[0] : null;\n\nif (!pessoa || !pessoa.id) {\n  return [{ json: { skip: true, motivo: 'Pessoa nao encontrada pelo systemid' } }];\n}\nif (dados.erro) {\n  return [{ json: { skip: true, motivo: 'Erro ao extrair dados' } }];\n}\n\nconst pessoaId = pessoa.id;\nconst body = {};\nif (dados.cpf) body.jobTitle = String(dados.cpf).replace(/\\D/g, '');\nif (dados.email) body.emailCliente = { primaryEmail: dados.email, additionalEmails: [] };\nif (dados.data_nascimento) {\n  const partes = dados.data_nascimento.split('/');\n  if (partes.length === 3) body.dataDeNascimento = `${partes[2]}-${partes[1]}-${partes[0]}`;\n}\nif (dados.endereco) {\n  body.endereco = { addressStreet1: dados.endereco, addressCountry: 'Brazil' };\n}\nif (dados.possui_cnh !== null && dados.possui_cnh !== undefined) body.possuiCnh = dados.possui_cnh;\n\nreturn [{ json: { pessoa_id: pessoaId, body } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        80
+      ],
+      "id": "92b1fe9c-9332-48e5-9c5a-4f6a0539be95",
+      "name": "Preparar PATCH Twenty"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://twenty.example.com/rest/people/{{ $json.pessoa_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1088,
+        80
+      ],
+      "id": "e521449b-5d13-4039-9c44-2a6640942068",
+      "name": "Update People",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "TwentyHeaderToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const status = $input.first().json;\nreturn [{ json: { output: status.data ? 'Dados do cliente salvos com sucesso no CRM' : 'Falha ao salvar dados' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        80
+      ],
+      "id": "7fe0bd76-5ed0-4a51-8ee5-708374e9dbf0",
+      "name": "Return do node"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Telefone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar Telefone": {
+      "main": [
+        [
+          {
+            "node": "Extrair Dados do Cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Pessoa por SystemID": {
+      "main": [
+        [
+          {
+            "node": "Preparar PATCH Twenty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrair Dados do Cliente": {
+      "main": [
+        [
+          {
+            "node": "OpenAi Extrator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAi Extrator": {
+      "main": [
+        [
+          {
+            "node": "Parsear Dados Extraidos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsear Dados Extraidos": {
+      "main": [
+        [
+          {
+            "node": "Buscar Pessoa por SystemID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar PATCH Twenty": {
+      "main": [
+        [
+          {
+            "node": "Update People",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update People": {
+      "main": [
+        [
+          {
+            "node": "Return do node",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {},
+  "tags": []
+}

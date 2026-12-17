@@ -1,0 +1,144 @@
+{
+  "name": "2.2 [OUT] IA → WhatsApp (Resposta automática)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -640,
+        400
+      ],
+      "id": "adc2dccd-6663-4d88-8e2d-470cd7a342a6",
+      "name": "EntradaDaIA"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $json.conversa_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"content\": \"{{ $json.output }}\",\n  \"message_type\": \"outgoing\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -640,
+        720
+      ],
+      "id": "63f1cc1f-a654-409b-a4f3-4c25fc29e949",
+      "name": "RegistrarMSG",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "vIJ0THQsn6wKvdt3",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/vIJ0THQsn6wKvdt3",
+          "cachedResultName": "2.3 [CORE] Envio WhatsApp (Janela 24h + CSAT)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -400,
+        304
+      ],
+      "id": "f3492645-ff8f-4aba-81d8-f49a23369f5b",
+      "name": "Call '2.3 [CORE] Envio WhatsApp (Janela 24h + CSAT)'"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "content",
+              "value": "={{ $json.output }}"
+            },
+            {
+              "name": "message_type",
+              "value": "outgoing"
+            },
+            {
+              "name": "private",
+              "value": "false"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -400,
+        496
+      ],
+      "id": "ade67194-de51-4d17-9823-fbdf7eb6d1e1",
+      "name": "RegistrarMSG1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "EntradaDaIA": {
+      "main": [
+        [
+          {
+            "node": "RegistrarMSG1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Call '2.3 [CORE] Envio WhatsApp (Janela 24h + CSAT)'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RegistrarMSG1": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {},
+  "tags": []
+}

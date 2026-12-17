@@ -1,0 +1,3385 @@
+{
+  "name": "1.0 [WPP] Entrada",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1136,
+        976
+      ],
+      "id": "fc2d4e50-38af-4ddd-b152-b287a1f5049d",
+      "name": "WhatsApp Trigger",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e19febe7-9714-469b-8027-f80b41b14d54",
+              "leftValue": "={{ $('WhatsApp Trigger').item.json.statuses[0].status }}",
+              "rightValue": "sim",
+              "operator": {
+                "type": "string",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -240,
+        1072
+      ],
+      "id": "acad8b29-3429-485f-8644-c7fa03e5d30e",
+      "name": "is a true msg"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "729c7637-6b5e-43b2-993a-148b978a2a30",
+              "name": "Telefone",
+              "value": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+              "type": "string"
+            },
+            {
+              "id": "b9398aa2-ef96-41a5-88e5-4080b9bd30e6",
+              "name": "Nome",
+              "value": "={{ $('WhatsApp Trigger').item.json.contacts[0].profile.name }}",
+              "type": "string"
+            },
+            {
+              "id": "a743e97d-50ef-45b4-8528-a43ceeb51576",
+              "name": "MSG",
+              "value": "={{\n(() => {\n  const msg = $('WhatsApp Trigger').item.json.messages[0];\n\n  if (msg.text) {\n    return msg.text.body;\n  }\n\n  if (msg.audio) {\n    return '[AUDIO]';\n  }\n\n  if (msg.image) {\n    return '[IMAGE]';\n  }\n\n  if (msg.video) {\n    return '[VIDEO]';\n  }\n\n  if (msg.document) {\n    return '[DOCUMENT]';\n  }\n\n  return '[NOT SUPPORTED]';\n})()\n}}",
+              "type": "string"
+            },
+            {
+              "id": "c5a6e432-638f-4b36-be20-7a2d3f192539",
+              "name": "content_media",
+              "value": "={{\n(() => {\n  const msg = $('WhatsApp Trigger').item.json.messages[0];\n  if (msg.audio) {\n    return '';\n  }\n  if (msg.image) {\n    return $('WhatsApp Trigger').item.json.messages[0].image.caption;\n  }\n  if (msg.video) {\n    return $('WhatsApp Trigger').item.json.messages[0].video.caption;\n  }\n  if (msg.document) {\n    return $('WhatsApp Trigger').item.json.messages[0].document.caption;\n  }\n  return '';\n})()\n}}",
+              "type": "string"
+            },
+            {
+              "id": "e0c9eb31-cf2d-4b9c-8b01-8b2b7df10aa6",
+              "name": "message_type",
+              "value": "={{(() => {  const msg = $('WhatsApp Trigger').item.json.messages[0];  if (msg.text) return 'text';  if (msg.audio) return 'audio';  if (msg.image) return 'image';  if (msg.video) return 'video';  if (msg.document) return 'document';  return 'unknown';})()}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -16,
+        976
+      ],
+      "id": "f07fc486-5902-4739-b9a5-cabe9c821a66",
+      "name": "Format Input Data"
+    },
+    {
+      "parameters": {
+        "url": "https://chat.example.com/api/v1/accounts/1/contacts/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.Telefone }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        976
+      ],
+      "id": "311daf91-a59b-42ad-b9f4-8ef99e67f140",
+      "name": "Search Chatwoot Contact",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5c2a72f5-bfcc-44f4-9011-373c108e3e69",
+              "leftValue": "={{ $json.meta.count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        432,
+        976
+      ],
+      "id": "b5e50eb1-725c-440c-aa3e-af8533fc0cc0",
+      "name": "If Contact Exists"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e6571459-b5ae-4e5f-ac4b-93df113f2c01",
+              "name": "contact_id",
+              "value": "={{ $json.payload[0].id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        880
+      ],
+      "id": "bebd6b4b-129d-4e4d-92b2-a905f781d68e",
+      "name": "Get Existing ID"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://chat.example.com/api/v1/accounts/1/contacts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"inbox_id\": 1,\n  \"name\": \"{{ $('Format Input Data').item.json.Nome }}\",\n  \"phone_number\": \"+{{ $('Format Input Data').item.json.Telefone }}\",\n  \"identifier\": \"{{ $('Format Input Data').item.json.Telefone }}\"\n}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        656,
+        1072
+      ],
+      "id": "dfdff3fa-1eb4-4b0f-8e0d-e8bb15d0f4c2",
+      "name": "Create Contact",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d90fdc77-1f14-4e15-93c3-02d26df7d94a",
+              "name": "contact_id",
+              "value": "={{ $json.payload.contact.id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        1072
+      ],
+      "id": "a849d0a5-0fa4-4817-8f65-20f8ea15c5e2",
+      "name": "Get New ID"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"source_id\": \"{{ $('Format Input Data').item.json.Telefone }}\",\n  \"inbox_id\": 1,\n  \"contact_id\": {{ $json.contact_id }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2000,
+        1136
+      ],
+      "id": "e29202a6-01b0-43d4-aeb1-b8f7e790d6c4",
+      "name": "Create Conversation",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $json.conversation_id || $('Get Existing Conversation').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "content",
+              "value": "={{ $('Format Input Data').item.json.MSG }}"
+            },
+            {
+              "name": "message_type",
+              "value": "incoming"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4016,
+        -400
+      ],
+      "id": "1f631f10-3279-433c-bf25-8a5865f71562",
+      "name": "Register Message",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://chat.example.com/api/v1/accounts/1/contacts/{{ $json.contact_id }}/conversations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1104,
+        976
+      ],
+      "id": "70d19713-f8ff-48c5-877b-0b65feba6716",
+      "name": "Fetch Conversations",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f081289d-b3c2-43d7-a1f4-0633bff5ccdf",
+              "leftValue": "={{ $json.payload.filter(c => c.status === 'open' && c.inbox_id === 1).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1552,
+        496
+      ],
+      "id": "f51f7ed6-5830-4c05-9811-c3203f25f457",
+      "name": "Conversation Exists"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "68a92616-62ee-4425-86ac-eec18db43522",
+              "name": "conversation_id",
+              "value": "={{ $json.payload.filter(c => c.status === 'open' && c.inbox_id === 1)[0].id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1776,
+        176
+      ],
+      "id": "2c64b08d-4376-4305-9092-5c8bc4b60e91",
+      "name": "Get Existing Conversation"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "86cd7223-b388-44d3-a0f2-839c369df062",
+              "name": "conversation_id",
+              "value": "={{ $('Create Conversation').item.json.id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2448,
+        1136
+      ],
+      "id": "39b11f85-ca71-45ef-9661-810b58ee4656",
+      "name": "Get New Conversation"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "08519116-67ac-458a-800f-0bc3f5bf5f7f",
+              "name": "contact_id",
+              "value": "={{ $('Get Existing ID').isExecuted ? $('Get Existing ID').item.json.contact_id : $('Get New ID').item.json.contact_id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1328,
+        496
+      ],
+      "id": "41630bd5-14e5-4bbf-967a-b4632bddb510",
+      "name": "Set Contact ID"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "3cdbf7b4-154b-4092-b9be-be5369b61963",
+              "leftValue": "={{ $json.payload.includes('ia') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4464,
+        -240
+      ],
+      "id": "e5c80567-b6fd-4deb-82ea-48fce5efd177",
+      "name": "IA Tag Check"
+    },
+    {
+      "parameters": {
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2000,
+        176
+      ],
+      "id": "6464feed-d777-4b88-8557-5d47b2f13b17",
+      "name": "Fetch Last Messages",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f6741ff2-6272-4db7-8a4f-e96404ab82af",
+              "name": "ultima_msg_cliente",
+              "value": "={{ $json.payload.filter(m => m.message_type === 0).sort((a, b) => b.created_at - a.created_at)[0].created_at }}",
+              "type": "number"
+            },
+            {
+              "id": "9c913cd2-9c67-44b2-86ca-a03fad9d4c3d",
+              "name": "horas_desde_ultima",
+              "value": "={{ (Date.now() / 1000 - $json.payload.filter(m => m.message_type === 0).sort((a, b) => b.created_at - a.created_at)[0].created_at) / 3600 }}",
+              "type": "number"
+            },
+            {
+              "id": "f4953a3a-e1a6-402d-98ca-03766f84dfe6",
+              "name": "dentro_janela",
+              "value": "={{ ((Date.now() / 1000 - $json.payload.filter(m => m.message_type === 0).sort((a, b) => b.created_at - a.created_at)[0].created_at) / 3600) < 23 }}",
+              "type": "boolean"
+            },
+            {
+              "id": "f3622f6b-5acb-44fd-a024-53631b0edcdf",
+              "name": "conversation_id",
+              "value": "={{ $json.payload[0].conversation_id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2224,
+        176
+      ],
+      "id": "918ba8c3-c85c-4202-8098-a0c264408e12",
+      "name": "Calculate Time Window"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "10ca6a44-b643-45da-a3d1-34ace2851316",
+              "leftValue": "={{ $json.dentro_janela }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2448,
+        176
+      ],
+      "id": "2352ea10-6628-418f-95a1-56b21b48881c",
+      "name": "Outside Window"
+    },
+    {
+      "parameters": {
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $json.conversation_id }}/labels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4240,
+        -240
+      ],
+      "id": "0bca50a7-981d-4ea0-bf95-a2199cbf78c6",
+      "name": "Fetch Tags",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        1168
+      ],
+      "id": "0a3b1566-ad3d-4794-8d2c-271bfde181c2",
+      "name": "No Operation"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4912,
+        160
+      ],
+      "id": "d2298ac2-8e21-41c3-8a42-9ae7947aeb83",
+      "name": "No Operation1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $json.id }}/labels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n      \"labels\": [\"humano\"]\n    }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2224,
+        1136
+      ],
+      "id": "6946d45b-0b8d-4b72-8a3e-909a0565e3b2",
+      "name": "Add IA Tag New Conversation",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $json.conversation_id }}/labels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n      \"labels\": [\"humano\"]\n    }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2672,
+        -208
+      ],
+      "id": "8a2ef40d-b110-4aad-97d4-5d7b0e650f1a",
+      "name": "Add IA Tag Existing Conversation",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Format Input Data').item.json.message_type }}",
+                    "rightValue": "text",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "94eaa86b-6dcd-45ec-9400-a52c7c5616d4"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "0361ad1d-2eac-4bcf-8df4-08e999d7630c",
+                    "leftValue": "={{ $('Format Input Data').item.json.message_type }}",
+                    "rightValue": "audio",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "79c06009-74fe-4fd6-9e42-230c9b95335e",
+                    "leftValue": "={{ $('Format Input Data').item.json.message_type }}",
+                    "rightValue": "image",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "cf7a45e9-f2f0-4d39-a037-899d606c13a8",
+                    "leftValue": "={{ $('Format Input Data').item.json.message_type }}",
+                    "rightValue": "video",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "8159c99d-e8fa-4c7b-96cb-c71cf7cc754d",
+                    "leftValue": "={{ $('Format Input Data').item.json.message_type }}",
+                    "rightValue": "document",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        2896,
+        16
+      ],
+      "id": "4384c581-571c-4da6-852e-9ce7ea77ba06",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3568,
+        -112
+      ],
+      "id": "46afe5eb-60ff-4ea5-87a2-743c012d295e",
+      "name": "Audio Download",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        },
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Whatsapp media token download"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Get Existing Conversation').isExecuted ? $('Get Existing Conversation').item.json.conversation_id : $('Get New Conversation').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message_type",
+              "value": "incoming"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "attachments[]",
+              "inputDataFieldName": "={{ $binary.data }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3792,
+        -208
+      ],
+      "id": "ed185457-0017-406e-a311-150cb26e65fd",
+      "name": "Register Audio in Chatwoot",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://whisper:9000/v1/audio/transcriptions",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "={{ $binary.data }}"
+            },
+            {
+              "name": "language",
+              "value": "pt"
+            },
+            {
+              "name": "response_format",
+              "value": "text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3792,
+        128
+      ],
+      "id": "72bfd152-bcd2-4c26-a34c-e47658b12e5e",
+      "name": "STT"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Get Existing Conversation').isExecuted ? $('Get Existing Conversation').item.json.conversation_id : $('Get New Conversation').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"content\": \"**Transcrição do áudio**\\n\\n{{ $json.data }}\",\n  \"message_type\": \"incoming\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4016,
+        704
+      ],
+      "id": "e2ee3d20-bffb-4cb9-b237-9dfeb438db90",
+      "name": "Register STT",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4240,
+        704
+      ],
+      "id": "3a14426e-54b7-4ad5-90ff-9768fe4171fa",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c04adcfc-18db-4965-a866-fa510e80c6d0",
+              "name": "audio_url",
+              "value": "={{ $('WhatsApp Trigger').item.json.messages[0].audio.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3120,
+        -112
+      ],
+      "id": "d0329b7d-04f3-4e0b-8f77-eb59d6bb0623",
+      "name": "GET audio ID"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fe5b6ef5-7da1-4b73-8a1d-3c9b821a3d7d",
+              "name": "messages[0].image.id",
+              "value": "={{ $('WhatsApp Trigger').item.json.messages[0].image.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3120,
+        320
+      ],
+      "id": "f49a25e8-55cd-4d19-a2cd-1fa7a68eb975",
+      "name": "GET image ID"
+    },
+    {
+      "parameters": {
+        "resource": "media",
+        "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $json.audio_url }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3344,
+        -112
+      ],
+      "id": "43c888df-667e-4e50-890e-8229bda8e1e2",
+      "name": "GET Audio Download Link",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "media",
+        "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $json.messages[0].image.id }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3344,
+        320
+      ],
+      "id": "831285ad-ace2-4e1f-805c-304f88fa2b96",
+      "name": "GET Image Download Link",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a6bceaa9-c9d8-4811-94dd-c42a4d317703",
+              "name": "messages[0].video.id",
+              "value": "={{ $('WhatsApp Trigger').item.json.messages[0].video.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3120,
+        560
+      ],
+      "id": "b1a2439f-5fcc-4c44-8786-1dbe76e1dfdd",
+      "name": "GET Video ID"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b535acc5-faef-422f-a7ba-2bdb84f20b2e",
+              "name": "messages[0].document.id",
+              "value": "={{ $('WhatsApp Trigger').item.json.messages[0].document.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3120,
+        896
+      ],
+      "id": "7d8e0740-44db-4041-a169-5cb4b393fa2e",
+      "name": "GET Document ID"
+    },
+    {
+      "parameters": {
+        "resource": "media",
+        "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $json.messages[0].video.id }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3344,
+        560
+      ],
+      "id": "23fd2e95-bfe3-4d81-a7dc-a3c0d2313f4e",
+      "name": "GET Video Download Link",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "media",
+        "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $json.messages[0].document.id }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3344,
+        896
+      ],
+      "id": "dfd0f453-2fc4-4186-aff1-e87d344d3cf2",
+      "name": "GET Document Download Link",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3568,
+        320
+      ],
+      "id": "6792f2c5-2b87-48fb-a6f3-36f9473ab3e3",
+      "name": "Image Download",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        },
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Whatsapp media token download"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3568,
+        560
+      ],
+      "id": "a6d05bb1-3377-42ed-a956-40077af5a1c3",
+      "name": "Video Download",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        },
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Whatsapp media token download"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3568,
+        896
+      ],
+      "id": "ebf73fcf-f70f-4b73-a257-b6e5b7019b53",
+      "name": "Document Download",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        },
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Whatsapp media token download"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Get Existing Conversation').isExecuted ? $('Get Existing Conversation').item.json.conversation_id : $('Get New Conversation').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message_type",
+              "value": "incoming"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "attachments[]",
+              "inputDataFieldName": "={{ $binary.data }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3792,
+        320
+      ],
+      "id": "076d5cbe-f0ce-4198-a9a2-99edeec6c118",
+      "name": "Register Image in Chatwoot",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Get Existing Conversation').isExecuted ? $('Get Existing Conversation').item.json.conversation_id : $('Get New Conversation').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message_type",
+              "value": "incoming"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "attachments[]",
+              "inputDataFieldName": "={{ $binary.data }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3792,
+        560
+      ],
+      "id": "286cb493-9813-4071-9204-0ca569416266",
+      "name": "Register Video in Chatwoot",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Get Existing Conversation').isExecuted ? $('Get Existing Conversation').item.json.conversation_id : $('Get New Conversation').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message_type",
+              "value": "incoming"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "attachments[]",
+              "inputDataFieldName": "={{ $binary.data }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3792,
+        896
+      ],
+      "id": "e9a52534-1fc2-4101-a25f-5abc2821751a",
+      "name": "Register Document in Chatwoot",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d489562a-835a-42b5-86a9-d4571fa615e9",
+              "name": "conversation_id",
+              "value": "={{ $('Get Existing Conversation').isExecuted ? $('Get Existing Conversation').item.json.conversation_id : $('Get New Conversation').item.json.conversation_id }}",
+              "type": "string"
+            },
+            {
+              "id": "09236cd1-29bc-4290-b93e-360afcd6f4c7",
+              "name": "media_url",
+              "value": "={{ $('GET Audio Download Link').isExecuted ? $('GET Audio Download Link').item.json.url : $('GET Image Download Link').isExecuted ? $('GET Image Download Link').item.json.url : $('GET Video Download Link').isExecuted ? $('GET Video Download Link').item.json.url : $('GET Document Download Link').isExecuted ? $('GET Document Download Link').item.json.url : '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4016,
+        128
+      ],
+      "id": "5382dcd3-a7a0-45db-bb41-4639f305ac63",
+      "name": "Format Fields"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "already_processed",
+        "key": "=msg:{{ $json.messages[0].id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -912,
+        976
+      ],
+      "id": "5e98c975-ef6e-4f76-8c26-3ec9f915b374",
+      "name": "Redis",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a3f6db93-e1a2-478a-9ee1-ae945bf10df3",
+              "leftValue": "={{ $json.already_processed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -688,
+        976
+      ],
+      "id": "da299e4a-1d2f-47db-a67a-bfff8a4ffe06",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -464,
+        880
+      ],
+      "id": "a5358463-74fd-4ed1-9fe3-506f9ed5a0ea",
+      "name": "No Operation, do nothing1"
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "=msg:{{ $('WhatsApp Trigger').item.json.messages[0].id }}",
+        "value": "=1",
+        "expire": true,
+        "ttl": 300
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -464,
+        1072
+      ],
+      "id": "db456041-3113-4b96-bfdb-39a9147bb25c",
+      "name": "Redis1",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $('WhatsApp Trigger').item.json.messages[0].referral.media_type === 'video' ? $('WhatsApp Trigger').item.json.messages[0].referral.thumbnail_url : $('WhatsApp Trigger').item.json.messages[0].referral.image_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3120,
+        1088
+      ],
+      "id": "fc775fbb-8ca4-435b-9a32-8f3c629d660d",
+      "name": "Download Image From AD"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Get Existing Conversation').isExecuted ? $('Get Existing Conversation').item.json.conversation_id : $('Get New Conversation').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message_type",
+              "value": "incoming"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "attachments[]",
+              "inputDataFieldName": "={{ $binary.data }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3344,
+        1088
+      ],
+      "id": "abf2ec8c-5563-40dc-be4e-3c1dd2d48e7e",
+      "name": "Register IMG from AD",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Get Existing Conversation').isExecuted ? $('Get Existing Conversation').item.json.conversation_id : $('Get New Conversation').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message_type",
+              "value": "outgoing"
+            },
+            {
+              "name": "private",
+              "value": "true"
+            },
+            {
+              "name": "content",
+              "value": "=📢 *Lead vindo de anúncio*\n\n*Título:* {{ $('WhatsApp Trigger').item.json.messages[0].referral.headline }}\n\n*Link do anúncio:* {{ $('WhatsApp Trigger').item.json.messages[0].referral.source_url }}\n*Ad ID:* {{ $('WhatsApp Trigger').item.json.messages[0].referral.source_id }}\n{{ $('WhatsApp Trigger').item.json.messages[0].referral.media_type === 'video' ? '\\n*Vídeo do anúncio:* ' + $('WhatsApp Trigger').item.json.messages[0].referral.video_url : '' }}\n\n*Descrição do anúncio:*\n{{ $('WhatsApp Trigger').item.json.messages[0].referral.body }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3568,
+        1088
+      ],
+      "id": "30b87bd2-b94d-4a6a-8197-3ccbdd976c6e",
+      "name": "Register AD info",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "87878399-e4da-4ecf-a615-a65ed4f398d5",
+              "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].referral?.source_type || '' }}",
+              "rightValue": "ad",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "df47c054-914c-4a0e-b1d4-e5c53940850c",
+              "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].referral.source_url }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2672,
+        832
+      ],
+      "id": "4a8da526-fe75-4213-b0fc-74b88427825d",
+      "name": "Is AD Referral"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3792,
+        1088
+      ],
+      "id": "778212db-2f1f-4aa3-99c8-87561095d143",
+      "name": "No Operation, do nothing2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2448,
+        1328
+      ],
+      "id": "1c687053-fb7d-451f-b1d8-c23a19610ff6",
+      "name": "No Operation, do nothing4"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2672,
+        1520
+      ],
+      "id": "03ad5bfc-3db8-4775-b93c-e0d721d58857",
+      "name": "No Operation, do nothing5"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fe039135-e554-4c72-a234-cc09ea236d92",
+              "name": "phone",
+              "value": "={{ $json.phone_normalized }}",
+              "type": "string"
+            },
+            {
+              "id": "0a63c8e1-bc9e-49e4-8fd7-024ba71ac305",
+              "name": "name",
+              "value": "={{ $('Format Input Data').item.json.Nome }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1552,
+        1424
+      ],
+      "id": "d8900d34-144a-4ff8-8583-f1a4bc5ea9cd",
+      "name": "GET Fields For Simple CRUD"
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $input.item.json;\nconst nomeCompleto = $input.item.json.name;\nconst partesDoNome = nomeCompleto.split(' ');\nconst primeiroNome = partesDoNome[0];\nconst segundoNome = partesDoNome.slice(1).join(' ');\nconst anuncioURL = $('WhatsApp Trigger').item.json.messages[0].referral?.source_url || '';\nconst urlLower = anuncioURL.toLowerCase();\nlet origem = \"OUTRO\";\nif (urlLower.includes(\"instagram.com\") || urlLower.includes(\"instagr.am\")) {\n    origem = \"INSTAGRAM\";\n  } else if (urlLower.includes(\"facebook.com\") || urlLower.includes(\"fb.me\") || urlLower.includes(\"fb.com\")) {\n    origem = \"FACEBOOK\";\n  }\n\nlet systemId = msg.phone;\nif (systemId.startsWith('+')) {\n    systemId = systemId.replace(/^\\+/, '');\n}\n\nreturn [{\n  json: {\n    phone: {\n      primaryPhoneNumber: msg.phone.slice(2),\n      primaryPhoneCallingCode: \"+\" + msg.phone.slice(0,2)\n    },\n    name: {\n      firstName: primeiroNome,\n      lastName: segundoNome\n    },\n    from: origem,\n    systemId: systemId\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        1424
+      ],
+      "id": "586d0b5b-15ba-4ca2-be90-6fbab97ecc3d",
+      "name": "Format Fields JS"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "adfa320b-067d-47f5-8078-85e2cca30c9c",
+              "leftValue": "={{ $json.totalCount }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2224,
+        1424
+      ],
+      "id": "ee0a877c-9d2f-4951-9de6-f3690ef6b75e",
+      "name": "Peope exists"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://twenty.example.com/rest/people",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"phones\": {\n    \"primaryPhoneNumber\": \"{{ $('Format Fields JS').item.json.phone.primaryPhoneNumber }}\",\n    \"primaryPhoneCallingCode\": \"{{ $('Format Fields JS').item.json.phone.primaryPhoneCallingCode }}\"\n  },\n  \"name\": {\n    \"firstName\": \"{{ $('Format Fields JS').item.json.name.firstName }}\",\n    \"lastName\": \"{{ $('Format Fields JS').item.json.name.lastName }}\"\n  },\n  \"origem\": \"{{ $('Format Fields JS').item.json.from }}\",\n  \"comoConheceu\": \"{{ $('Format Fields JS').item.json.from }}\",\n  \"systemid\": \"{{ $('Format Fields JS').item.json.systemId }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2448,
+        1520
+      ],
+      "id": "8f6b9e98-fbf8-4934-84e6-eaf365816552",
+      "name": "Create People",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "TwentyHeaderToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://twenty.example.com/rest/people?filter=systemid[eq]:{{ $('Format Fields JS').item.json.phone.primaryPhoneCallingCode.replace('+', '') }}{{ $('Format Fields JS').item.json.phone.primaryPhoneNumber }}&limit=1",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2000,
+        1424
+      ],
+      "id": "1ba0ae8f-7d93-4855-8961-0c1de9dcfe88",
+      "name": "GET people",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "TwentyHeaderToken"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2896,
+        1328
+      ],
+      "id": "52fb0d5f-f9f1-4437-bafa-cf117b2dc78c",
+      "name": "No Operation, do nothing6"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c571db5d-aef0-424a-af71-7f8e3b1b7071",
+              "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].referral?.source_type }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2896,
+        1136
+      ],
+      "id": "d3dd38fc-f22d-4a68-9c65-37b83985fe70",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Get Existing Conversation').isExecuted ? $('Get Existing Conversation').item.json.conversation_id : $('Get New Conversation').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message_type",
+              "value": "outgoing"
+            },
+            {
+              "name": "private",
+              "value": "true"
+            },
+            {
+              "name": "content",
+              "value": "=📢 *Lead vindo de anúncio*\n\n*Link do anúncio:* {{ $('WhatsApp Trigger').item.json.messages[0].referral.source_url }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3120,
+        1280
+      ],
+      "id": "c7351f6c-4d5f-4ed8-bf18-7c72ad4f4ac0",
+      "name": "Register AD info1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const phone_raw = $('WhatsApp Trigger').item.json.contacts[0].wa_id;\n\nlet phone = phone_raw.replace(/^\\+/, '');\n\nif (!phone.startsWith('55')) {\n  phone = '55' + phone;\n}\n\nconst ddd = phone.slice(2, 4);\nlet numero = phone.slice(4);\n\nif (numero.length === 8) {\n  numero = '9' + numero;\n}\n\nphone = '55' + ddd + numero;\n\nconst item = $input.first();\nitem.json.phone_normalized = phone;\n\nreturn [item];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1328,
+        1424
+      ],
+      "id": "9df96200-b4a3-477e-8c1d-76434635dbf1",
+      "name": "Normalize Number"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8312df28-d7df-4c6f-bb9d-cef8ecaebcc6",
+              "leftValue": "={{ $('Format Input Data').item.json.content_media }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4016,
+        320
+      ],
+      "id": "1c1d5ec1-2eb6-4aa9-bdfe-b80577713a45",
+      "name": "TemLegenda"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $json.conversation_id || $('Get Existing Conversation').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "content",
+              "value": "={{ $('Format Input Data').item.json.content_media }}"
+            },
+            {
+              "name": "message_type",
+              "value": "incoming"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4240,
+        320
+      ],
+      "id": "0a049575-426c-4af5-a485-9aa4a1727db7",
+      "name": "LegendaChatwoot",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4240,
+        512
+      ],
+      "id": "ff24c0d7-0dca-4b71-87b9-e2d17a59b381",
+      "name": "No Operation, do nothing8"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4464,
+        320
+      ],
+      "id": "0e8e8bf4-f9b4-4ae6-9b1e-72c7b31259de",
+      "name": "No Operation, do nothing9"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "be6c6960-fcba-4e20-9974-5d289afb473a",
+              "name": "client_message",
+              "value": "={{ $('Format Input Data').item.json.MSG }}",
+              "type": "string"
+            },
+            {
+              "id": "0efc11d1-bcf9-49ad-a3a3-4ef442c73ebe",
+              "name": "conversation_id",
+              "value": "={{ $('Get Existing Conversation').isExecuted ? $('Get Existing Conversation').item.json.conversation_id : $('Get New Conversation').item.json.conversation_id }}",
+              "type": "number"
+            },
+            {
+              "id": "0844555f-5efe-4ac8-bb0b-44d5288adba3",
+              "name": "client_name",
+              "value": "={{ $('Format Input Data').item.json.Nome }}",
+              "type": "string"
+            },
+            {
+              "id": "ea851276-ebab-4982-8bed-610d5e0ee0ee",
+              "name": "client_phone_number",
+              "value": "={{ $('Format Input Data').item.json.Telefone }}",
+              "type": "string"
+            },
+            {
+              "id": "25045f29-d33b-4cc3-a5fa-34d5ea67d0be",
+              "name": "message_type",
+              "value": "=0",
+              "type": "number"
+            },
+            {
+              "id": "b0fe913c-815e-41cf-9a44-f50a88683e66",
+              "name": "private",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "4d53de45-ff41-4b70-9cb1-02a72447517b",
+              "name": "sender_type",
+              "value": "contact",
+              "type": "string"
+            },
+            {
+              "id": "dee743f0-d58b-4905-b55e-2fb9d8b93616",
+              "name": "media_url",
+              "value": "={{ $('Format Fields').isExecuted ? $('Format Fields').item.json.media_url : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "8765b16e-a329-45d4-9d9c-46d9f9be8428",
+              "name": "media_text",
+              "value": "={{ $('Format Input Data').item.json.content_media }}",
+              "type": "string"
+            },
+            {
+              "id": "21ad7eeb-5b94-4648-be2d-7b6ca39dae5c",
+              "name": "from",
+              "value": "={{ $('WhatsApp Trigger').item.json.messages[0].referral.source_url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4688,
+        -240
+      ],
+      "id": "e2d116a5-5cde-4465-aac7-75e2e4015350",
+      "name": "Prepare IA Payload1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "rCxG55Fks9hxv4VN",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/rCxG55Fks9hxv4VN",
+          "cachedResultName": "3.0 [BOT] IA Atendimento (Furia)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        4912,
+        -240
+      ],
+      "id": "128083a9-0d30-4eee-ba12-c5abf633388d",
+      "name": "Production BOT"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "2s24ikgbHLOvJJpT",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/2s24ikgbHLOvJJpT",
+          "cachedResultName": "1.1 [WPP] Fila 30min"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "conversation_id": "={{ $json.conversation_id }}",
+            "telefone": "={{ $('Format Input Data').item.json.Telefone }}",
+            "nome": "={{ $('Format Input Data').item.json.Nome }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "conversation_id",
+              "displayName": "conversation_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "telefone",
+              "displayName": "telefone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "nome",
+              "displayName": "nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2672,
+        1232
+      ],
+      "id": "97d8a38c-6e41-45d1-b0c1-0235daca8809",
+      "name": "Call '1.1 [WPP] Fila 30min'"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d841fef3-ee65-4eff-aa8d-42267bdca4cb",
+              "leftValue": "={{ $now.setZone('America/Sao_Paulo').hour }}",
+              "rightValue": 8,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4688,
+        -48
+      ],
+      "id": "9f627239-86f5-439a-8e7e-ef3e3a6c5462",
+      "name": "É Madrugada?"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "ja_avisou",
+        "key": "=aviso_madrugada:{{ $('Format Input Data').item.json.Telefone }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        4912,
+        -48
+      ],
+      "id": "47a4c494-7413-4341-a687-9aa3fa28a9e7",
+      "name": "GET Check Aviso",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9b8d9abb-1abd-4e88-9244-158139447dd8",
+              "leftValue": "={{ $json.ja_avisou }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5136,
+        -48
+      ],
+      "id": "f9b49cf4-6420-42ba-8e18-1be542ff4054",
+      "name": "Já avisou?"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        5360,
+        -64
+      ],
+      "id": "04571e7d-8672-4424-bdf4-2704c37bb591",
+      "name": "No Operation, do nothing3"
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "=aviso_madrugada:{{ $('Format Input Data').item.json.Telefone }}",
+        "value": "1",
+        "expire": true,
+        "ttl": "={{ (() => { const agora = $now.setZone('America/Sao_Paulo'); let alvo = agora.set({ hour: 8, minute: 0, second: 0, millisecond: 0 }); if (alvo <= agora) alvo = alvo.plus({ days: 1 }); return Math.round(alvo.diff(agora).as('seconds')); })() }}"
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        6480,
+        224
+      ],
+      "id": "0bad818c-56d5-46a6-a1a2-92eb20792313",
+      "name": "SET Marca Aviso",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').item.json.metadata.phone_number_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}\",\n  \"type\": \"text\",\n  \"text\": {\n    \"body\": \"Agradecemos a sua mensagem! 🤖✨\\n\\nPassando para avisar que recebemos seu recado, mas no momento estamos fora do nosso horário de atendimento. 🌙\\n\\n🗓️ Funcionamento: Das 08:00 às 18:00.\\n\\nPode deixar sua dúvida ou pedido registrado por aqui! Assim que iniciarmos o expediente às 08h00, te respondemos com prioridade. 📩👍\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        6704,
+        224
+      ],
+      "id": "4414953c-243a-42f9-a554-2a1d0d8c306a",
+      "name": "Madrugada WPP",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Whatsapp media token download"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Get Existing Conversation').isExecuted ? $('Get Existing Conversation').item.json.conversation_id : $('Get New Conversation').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"content\": \"Agradecemos a sua mensagem! 🤖✨\\n\\nPassando para avisar que recebemos seu recado, mas no momento estamos fora do nosso horário de atendimento. 🌙\\n\\n🗓️ Funcionamento: Das 08:00 às 18:00.\\n\\nPode deixar sua dúvida ou pedido registrado por aqui! Assim que iniciarmos o expediente às 08h00, te respondemos com prioridade. 📩👍\",\n  \"message_type\": \"outgoing\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        6928,
+        224
+      ],
+      "id": "c9cd93cd-70bb-4686-bb09-d63fdbf2f065",
+      "name": "Madrugada CHAT",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Get Existing Conversation').isExecuted ? $('Get Existing Conversation').item.json.conversation_id : $('Get New Conversation').item.json.conversation_id }}/labels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        5360,
+        128
+      ],
+      "id": "e361260f-1d05-4f65-bacd-8e154d33e4c4",
+      "name": "GET Labels",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "fda3c7a6-dfa7-4673-bd09-b837ce9017dc",
+              "leftValue": "={{ $json.payload.includes('humano') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5584,
+        128
+      ],
+      "id": "8375acc1-6d6a-4527-aaa8-d609417df95f",
+      "name": "Tem tag humano?"
+    },
+    {
+      "parameters": {
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Get Existing Conversation').isExecuted ? $('Get Existing Conversation').item.json.conversation_id : $('Get New Conversation').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        5808,
+        64
+      ],
+      "id": "ea16f68e-c528-428e-afb3-48fe0275ab2b",
+      "name": "GET Messages",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const msgs = $json.payload || [];\n// vendedor humano = outgoing (message_type 1) enviado por agente (sender.type 'user')\nconst vendedor = msgs.filter(m => m.message_type === 1 && m.sender && m.sender.type === 'user');\nlet ultima = null;\nfor (const m of vendedor) {\n  if (!ultima || m.created_at > ultima.created_at) ultima = m;\n}\nconst agora = Math.floor(Date.now() / 1000);\nconst horas = ultima ? (agora - ultima.created_at) / 3600 : 999; // sem msg do vendedor = trata como >5h\nreturn [{ json: { passou_5h: horas >= 5, horas } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6032,
+        64
+      ],
+      "id": "4599fa30-a0c2-4af5-8456-532bdb17c95f",
+      "name": "Calcula 5h"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0ec26ce0-646c-484a-bf77-9869ac9ae47b",
+              "leftValue": "={{ $json.passou_5h }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        6256,
+        64
+      ],
+      "id": "29c9a1a6-4551-41de-8173-e631a4eb69fc",
+      "name": "Passou 5h?"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        6480,
+        16
+      ],
+      "id": "8f64b47c-01d8-45ac-aa0c-feee7d3e5867",
+      "name": "No Operation, do nothing7"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Redis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "is a true msg": {
+      "main": [
+        [
+          {
+            "node": "Format Input Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Input Data": {
+      "main": [
+        [
+          {
+            "node": "Search Chatwoot Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Chatwoot Contact": {
+      "main": [
+        [
+          {
+            "node": "If Contact Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Contact Exists": {
+      "main": [
+        [
+          {
+            "node": "Get Existing ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing ID": {
+      "main": [
+        [
+          {
+            "node": "Fetch Conversations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Contact": {
+      "main": [
+        [
+          {
+            "node": "Get New ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get New ID": {
+      "main": [
+        [
+          {
+            "node": "Fetch Conversations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Conversation": {
+      "main": [
+        [
+          {
+            "node": "Add IA Tag New Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register Message": {
+      "main": [
+        [
+          {
+            "node": "Fetch Tags",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Conversations": {
+      "main": [
+        [
+          {
+            "node": "Set Contact ID",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Normalize Number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Exists": {
+      "main": [
+        [
+          {
+            "node": "Get Existing Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing Conversation": {
+      "main": [
+        [
+          {
+            "node": "Fetch Last Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get New Conversation": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is AD Referral",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Call '1.1 [WPP] Fila 30min'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Contact ID": {
+      "main": [
+        [
+          {
+            "node": "Conversation Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA Tag Check": {
+      "main": [
+        [
+          {
+            "node": "Prepare IA Payload1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "É Madrugada?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Last Messages": {
+      "main": [
+        [
+          {
+            "node": "Calculate Time Window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Time Window": {
+      "main": [
+        [
+          {
+            "node": "Outside Window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Outside Window": {
+      "main": [
+        [
+          {
+            "node": "Add IA Tag Existing Conversation",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is AD Referral",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is AD Referral",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Tags": {
+      "main": [
+        [
+          {
+            "node": "IA Tag Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add IA Tag New Conversation": {
+      "main": [
+        [
+          {
+            "node": "Get New Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add IA Tag Existing Conversation": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Register Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GET audio ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GET image ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GET Video ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GET Document ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audio Download": {
+      "main": [
+        [
+          {
+            "node": "Register Audio in Chatwoot",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "STT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "STT": {
+      "main": [
+        [
+          {
+            "node": "Register STT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register STT": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register Audio in Chatwoot": {
+      "main": [
+        [
+          {
+            "node": "Format Fields",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "TemLegenda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET audio ID": {
+      "main": [
+        [
+          {
+            "node": "GET Audio Download Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET image ID": {
+      "main": [
+        [
+          {
+            "node": "GET Image Download Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Audio Download Link": {
+      "main": [
+        [
+          {
+            "node": "Audio Download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Image Download Link": {
+      "main": [
+        [
+          {
+            "node": "Image Download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Video ID": {
+      "main": [
+        [
+          {
+            "node": "GET Video Download Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Document ID": {
+      "main": [
+        [
+          {
+            "node": "GET Document Download Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Video Download Link": {
+      "main": [
+        [
+          {
+            "node": "Video Download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Document Download Link": {
+      "main": [
+        [
+          {
+            "node": "Document Download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Download": {
+      "main": [
+        [
+          {
+            "node": "Register Image in Chatwoot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video Download": {
+      "main": [
+        [
+          {
+            "node": "Register Video in Chatwoot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Document Download": {
+      "main": [
+        [
+          {
+            "node": "Register Document in Chatwoot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register Image in Chatwoot": {
+      "main": [
+        [
+          {
+            "node": "TemLegenda",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Format Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register Video in Chatwoot": {
+      "main": [
+        [
+          {
+            "node": "Format Fields",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "TemLegenda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register Document in Chatwoot": {
+      "main": [
+        [
+          {
+            "node": "Format Fields",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "TemLegenda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Fields": {
+      "main": [
+        [
+          {
+            "node": "Fetch Tags",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Redis1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis1": {
+      "main": [
+        [
+          {
+            "node": "is a true msg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Image From AD": {
+      "main": [
+        [
+          {
+            "node": "Register IMG from AD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register IMG from AD": {
+      "main": [
+        [
+          {
+            "node": "Register AD info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register AD info": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is AD Referral": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Fields For Simple CRUD": {
+      "main": [
+        [
+          {
+            "node": "Format Fields JS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Fields JS": {
+      "main": [
+        [
+          {
+            "node": "GET people",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Peope exists": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create People",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create People": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET people": {
+      "main": [
+        [
+          {
+            "node": "Peope exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Download Image From AD",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Register AD info1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Number": {
+      "main": [
+        [
+          {
+            "node": "GET Fields For Simple CRUD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TemLegenda": {
+      "main": [
+        [
+          {
+            "node": "LegendaChatwoot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LegendaChatwoot": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare IA Payload1": {
+      "main": [
+        [
+          {
+            "node": "Production BOT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É Madrugada?": {
+      "main": [
+        [
+          {
+            "node": "GET Check Aviso",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Check Aviso": {
+      "main": [
+        [
+          {
+            "node": "Já avisou?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Já avisou?": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GET Labels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SET Marca Aviso": {
+      "main": [
+        [
+          {
+            "node": "Madrugada WPP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Madrugada WPP": {
+      "main": [
+        [
+          {
+            "node": "Madrugada CHAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Labels": {
+      "main": [
+        [
+          {
+            "node": "Tem tag humano?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem tag humano?": {
+      "main": [
+        [
+          {
+            "node": "GET Messages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SET Marca Aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Messages": {
+      "main": [
+        [
+          {
+            "node": "Calcula 5h",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcula 5h": {
+      "main": [
+        [
+          {
+            "node": "Passou 5h?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Passou 5h?": {
+      "main": [
+        [
+          {
+            "node": "SET Marca Aviso",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

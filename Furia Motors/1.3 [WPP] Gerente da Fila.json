@@ -1,0 +1,577 @@
+{
+  "name": "1.3 [WPP] Gerente da Fila",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        176
+      ],
+      "id": "a8ca716f-7e08-4563-be3c-30b889cdb736",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9ca79fda-2498-4ef2-a578-b7775a95b1f4",
+              "leftValue": "={{ ['open','pending'].includes($json.status) && !$json.tem_vendedor }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1344,
+        80
+      ],
+      "id": "c77f4f1c-a281-48e7-95d0-32963ec8e870",
+      "name": "Ainda sem vendedor?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $json.conversation_id }}/labels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"labels\": [\"ia\"] }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1568,
+        -16
+      ],
+      "id": "5c4e2c4f-b203-47bf-917f-04687256b867",
+      "name": "Trocar pra ia",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "U53Y8ZHmaPYrt3tn",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/U53Y8ZHmaPYrt3tn",
+          "cachedResultName": "1.2 [WPP] Remover da Fila"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "conversation_id": "={{ $json.conversation_id }}"
+          },
+          "matchingColumns": [
+            "conversation_id"
+          ],
+          "schema": [
+            {
+              "id": "conversation_id",
+              "displayName": "conversation_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2016,
+        -112
+      ],
+      "id": "e38f45f6-3472-46b3-8145-b184bf245739",
+      "name": "Call '1.2 [WPP] Remover da Fila'"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "U53Y8ZHmaPYrt3tn",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/U53Y8ZHmaPYrt3tn",
+          "cachedResultName": "1.2 [WPP] Remover da Fila"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "conversation_id": "={{ $json.conversation_id }}"
+          },
+          "matchingColumns": [
+            "conversation_id"
+          ],
+          "schema": [
+            {
+              "id": "conversation_id",
+              "displayName": "conversation_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1568,
+        176
+      ],
+      "id": "5dc9ab45-3835-42ff-bed7-f1c42dfbef49",
+      "name": "Call '1.2 [WPP] Remover da Fila'1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "990e217f-7c0b-4431-8392-50903e385ba0",
+              "name": "client_message",
+              "value": "={{ $('Code in JavaScript').item.json.contexto }}",
+              "type": "string"
+            },
+            {
+              "id": "e0d07ca5-2140-4257-9eaf-5ad2a75f9f19",
+              "name": "conversation_id",
+              "value": "={{ $('Code in JavaScript').item.json.conversation_id }}",
+              "type": "number"
+            },
+            {
+              "id": "f1fba032-b899-4988-bd91-71348200822e",
+              "name": "client_name",
+              "value": "={{ $('Code in JavaScript').item.json.nome }}",
+              "type": "string"
+            },
+            {
+              "id": "cff83fd9-722f-429a-8ac7-cb44f07ca51b",
+              "name": "client_phone_number",
+              "value": "={{ $('Code in JavaScript').item.json.telefone }}",
+              "type": "string"
+            },
+            {
+              "id": "3129c57a-e874-452f-a66b-f6a0f3a0bf93",
+              "name": "message_type",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "208e0013-37f6-477f-8cce-406f5247b696",
+              "name": "private",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "b3424238-8b24-4dd4-8e90-6f001e0efbbc",
+              "name": "sender_type",
+              "value": "contact",
+              "type": "string"
+            },
+            {
+              "id": "1dd0553d-4a3f-4eed-a79c-e358190df591",
+              "name": "media_url",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "2674ffd1-e6fa-4226-8c08-f07180ca8244",
+              "name": "media_text",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "bb826601-5c04-4ad4-853e-149484242ab9",
+              "name": "from",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1792,
+        -16
+      ],
+      "id": "d7379ab1-547d-408f-9919-bcf22851878f",
+      "name": "Prepare IA Payload"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT conversation_id, telefone, nome\nFROM atendimento_pendente\nWHERE esperando_desde < now() - interval '30 minutes';",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        448,
+        80
+      ],
+      "id": "3ffad44c-acf4-4c8c-8c5a-455bd371c927",
+      "name": "Buscar Vencidos",
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "rCxG55Fks9hxv4VN",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/rCxG55Fks9hxv4VN",
+          "cachedResultName": "3.0 [BOT] IA Atendimento (Furia)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2016,
+        80
+      ],
+      "id": "5e59924e-a7c9-4a3c-8fad-75ed03a76181",
+      "name": "Call '3.0 [BOT] IA Atendimento (Furia)'"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5e824fae-618c-4ddb-a4a3-cf418f1821ff",
+              "leftValue": "={{ $now.setZone('America/Sao_Paulo').hour }}",
+              "rightValue": 8,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        176
+      ],
+      "id": "29830734-7183-4e3b-9003-6f82554bf182",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        448,
+        272
+      ],
+      "id": "77b194e7-ef22-49af-8ea5-25127ff2e360",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const c = $json;\n\n// mensagens válidas, em ordem cronológica\nconst msgs = (c.payload || [])\n  .filter(m => m.message_type !== 2 && m.content && m.content.trim() !== '')\n  .sort((a, b) => a.created_at - b.created_at);\n\n// acha o ÚLTIMO anúncio e descarta tudo que veio antes dele (fecha o capítulo antigo)\nlet idxUltimoAnuncio = -1;\nmsgs.forEach((m, i) => {\n  if (m.content.includes('Lead vindo de anúncio')) idxUltimoAnuncio = i;\n});\nconst relevantes = idxUltimoAnuncio >= 0 ? msgs.slice(idxUltimoAnuncio) : msgs;\n\nconst historico = relevantes\n  .map(m => {\n    if (m.content.includes('Lead vindo de anúncio')) return 'Contexto (anúncio): ' + m.content;\n    return (m.message_type === 0 ? 'Cliente' : 'Atendente') + ': ' + m.content;\n  })\n  .join('\\n');\n\nreturn {\n  json: {\n    conversation_id: c.id,\n    status: c.status,\n    tem_vendedor: !!c.meta?.assignee,\n    telefone: (c.meta?.sender?.phone_number || '').replace('+', ''),\n    nome: c.meta?.sender?.name || '',\n    contexto: \"[ATENDIMENTO DA FILA] Cliente aguardou mais de 30min sem resposta de vendedor. Assuma a conversa e ajude. Histórico:\\n\" + historico\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        80
+      ],
+      "id": "fc348667-b27f-48c5-abc1-f2b78fe8e83b",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $json.conversation_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        672,
+        176
+      ],
+      "id": "5ef160d5-75e9-4844-bda2-39dd1238f967",
+      "name": "GET Conversa",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        672,
+        -16
+      ],
+      "id": "deb8dd88-3904-4003-9b85-ceead07c607b",
+      "name": "GET Mensagens",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        896,
+        80
+      ],
+      "id": "4e545a73-54ba-4d18-9dae-67f025bb6675",
+      "name": "Merge"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ainda sem vendedor?": {
+      "main": [
+        [
+          {
+            "node": "Trocar pra ia",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call '1.2 [WPP] Remover da Fila'1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trocar pra ia": {
+      "main": [
+        [
+          {
+            "node": "Prepare IA Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare IA Payload": {
+      "main": [
+        [
+          {
+            "node": "Call '1.2 [WPP] Remover da Fila'",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Call '3.0 [BOT] IA Atendimento (Furia)'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Vencidos": {
+      "main": [
+        [
+          {
+            "node": "GET Mensagens",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "GET Conversa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Buscar Vencidos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Ainda sem vendedor?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Mensagens": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Conversa": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

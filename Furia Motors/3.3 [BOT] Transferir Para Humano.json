@@ -1,0 +1,133 @@
+{
+  "name": "3.3 [BOT] Transferir Para Humano",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Workflow Trigger').item.json.conversation_id }}/labels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"labels\": [\"humano\"]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -112,
+        176
+      ],
+      "id": "fdd30361-75c5-49df-a4fc-d632b1e28060",
+      "name": "Add Humano Tag Existing Conversation",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# Transferir para humano",
+        "height": 224,
+        "width": 576
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -160,
+        112
+      ],
+      "typeVersion": 1,
+      "id": "fd2243a1-9d5d-49af-88cc-b8501810da6c",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "conversation_id",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -320,
+        176
+      ],
+      "id": "8b788adb-f135-447e-9812-16ff72d90dac",
+      "name": "Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{$('Workflow Trigger').item.json.conversation_id}}/assignments",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"assignee_id\": null}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        112,
+        176
+      ],
+      "id": "65890e74-0afa-42df-8846-704493f4f4ec",
+      "name": "Remove assigned",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Add Humano Tag Existing Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Humano Tag Existing Conversation": {
+      "main": [
+        [
+          {
+            "node": "Remove assigned",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {},
+  "tags": []
+}

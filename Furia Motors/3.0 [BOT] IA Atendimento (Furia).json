@@ -1,0 +1,2353 @@
+{
+  "name": "3.0 [BOT] IA Atendimento (Furia)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1408,
+        -640
+      ],
+      "id": "fe2eb71b-00aa-47cd-a11d-cfd3dd0e6373",
+      "name": "Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -480,
+        -208
+      ],
+      "id": "e73ae029-f801-4ed6-8ee0-953beb0b861f",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "jsCode": "const bufferRaw = $input.first().json.messages;\n\nlet mensagens;\nif (typeof bufferRaw === 'string') {\n  try { mensagens = JSON.parse(bufferRaw); } \n  catch { mensagens = [{ type: 'text', content: bufferRaw }]; }\n} else if (Array.isArray(bufferRaw)) {\n  mensagens = bufferRaw.map(m => {\n    if (typeof m === 'string') {\n      try { return JSON.parse(m); } \n      catch { return { type: 'text', content: m }; }\n    }\n    return m;\n  });\n} else {\n  mensagens = [{ type: 'text', content: String(bufferRaw) }];\n}\n\nmensagens = mensagens.reverse();\n\nconst textoConsolidado = mensagens\n  .map(m => m.type === 'text' ? m.content : m.text)\n  .filter(m => m && m.trim().length > 0)\n  .join('; ');\n\nconst mediaUrls = mensagens\n  .filter(m => m.type !== 'text')\n  .map(m => ({ type: m.type, url: m.url }));\n\nreturn [{ json: { texto_consolidado: textoConsolidado, media_urls: mediaUrls } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        -304
+      ],
+      "id": "9b7bfb0e-585e-4296-8511-00f6aaba9cde",
+      "name": "Format and Merge"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "tsX6Dv7eO1GJqkYi",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/tsX6Dv7eO1GJqkYi",
+          "cachedResultName": "2.2 [OUT] IA → WhatsApp (Resposta automática)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        8432,
+        -304
+      ],
+      "id": "c69518d5-ccb5-4370-8bba-148802b245ec",
+      "name": "Call Response Workflow"
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "=exec_id:{{ $json.conversation_id }}",
+        "value": "={{ $execution.id }}"
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -704,
+        -208
+      ],
+      "id": "32be1c69-25bd-44eb-b904-a77d727b6225",
+      "name": "SET exec_id",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "exec_id",
+        "key": "=exec_id:{{ $('Workflow Trigger').item.json.conversation_id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -256,
+        -208
+      ],
+      "id": "1a3491ba-ef87-46a9-8eaf-eeed088c3c2a",
+      "name": "GET exec_id",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9c63bc38-ceab-4fd4-9038-eee83a3053f5",
+              "leftValue": "={{ $json.exec_id }}",
+              "rightValue": "={{ $execution.id }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -32,
+        -208
+      ],
+      "id": "5b445955-cdba-4752-8d8b-73386b49ab36",
+      "name": "Check exec_id"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        192,
+        -112
+      ],
+      "id": "900c2298-d6e7-41cb-9419-a35e49fbd344",
+      "name": "Stop Flow"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "messages",
+        "key": "=buffer:{{ $('Workflow Trigger').item.json.conversation_id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        192,
+        -304
+      ],
+      "id": "2a96172c-a30e-4171-85fe-5dd036247aa3",
+      "name": "GET buffer",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "key": "=buffer:{{ $('Workflow Trigger').item.json.conversation_id }}"
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        416,
+        -304
+      ],
+      "id": "7f772179-828b-4a31-98c4-9fd299c75638",
+      "name": "DELETE Buffer",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, resumo, msgs_hoje \nFROM conversas_ia \nWHERE conversation_id_chatwoot = $1;",
+        "options": {
+          "queryReplacement": "={{ $('Workflow Trigger').item.json.conversation_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        864,
+        -304
+      ],
+      "id": "80a1fc56-0ad4-498b-a8de-c13c1a166c61",
+      "name": "Search Conversation",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst textoConsolidado = $('Format and Merge').first().json.texto_consolidado;\n\n// Conversa existe\nif (items.length > 0 && items[0].json.id) {\n  return [{ json: {\n    conversa_id: items[0].json.id,\n    resumo: items[0].json.resumo || '',\n    msgs_hoje: items[0].json.msgs_hoje || 0,\n    texto_consolidado: textoConsolidado,\n    nova_conversa: false\n  }}];\n}\n\n// Não existe → vai criar\nreturn [{ json: {\n  conversa_id: null,\n  resumo: '',\n  msgs_hoje: 0,\n  texto_consolidado: textoConsolidado,\n  nova_conversa: true\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        -304
+      ],
+      "id": "17f8d674-f2c4-44f1-b0da-6d7717c0e43b",
+      "name": "Get or Create Conversation"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst dados = items[0].json;\n\nconst conversaId = dados.id || dados.conversa_id;\n\nreturn [{ json: {\n  conversa_id: conversaId,\n  resumo: dados.resumo || '',\n  msgs_hoje: dados.msgs_hoje || 0,\n  texto_consolidado: dados.texto_consolidado || $('Format and Merge').first().json.texto_consolidado\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        -304
+      ],
+      "id": "e21dfa1c-ba7c-4079-aaf6-2c94f9215af2",
+      "name": "Unificar conversa_id"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "82f4a8b6-d1ae-4ec3-8cc2-3b55b08966f5",
+              "leftValue": "={{ $json.nova_conversa }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1312,
+        -304
+      ],
+      "id": "1f46b565-5e68-4ac4-8017-931f2f6cad0c",
+      "name": "Nova conversa?"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO conversas_ia (conversation_id_chatwoot, telefone, contact_name)\nVALUES ($1, $2, $3)\nRETURNING id;",
+        "options": {
+          "queryReplacement": "={{ $('Workflow Trigger').item.json.conversation_id }},{{ $('Workflow Trigger').item.json.client_phone_number }},{{ $('Workflow Trigger').item.json.client_name }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1536,
+        -384
+      ],
+      "id": "4109bfa8-aac4-4e7f-88a7-439a5fb9ba4e",
+      "name": "Criar conversa",
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT role, content \nFROM mensagens_ia \nWHERE conversa_id = $1 \nORDER BY created_at DESC \nLIMIT 6;",
+        "options": {
+          "queryReplacement": "={{ $json.conversa_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1984,
+        -304
+      ],
+      "id": "7b954545-a26a-48b7-baae-418403ff684d",
+      "name": "Buscar histórico recente",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const dados = $('Unificar conversa_id').first().json;\nconst mediaUrls = $('Format and Merge').first().json.media_urls || [];\nconst historico = $('Buscar histórico recente').all();\n\nconst resumo = (dados.msgs_hoje >= 10 && dados.resumo) ? dados.resumo : '';\n\nlet mensagemAtual = dados.texto_consolidado || '';\nif (mediaUrls.length > 0) {\n  mensagemAtual = mensagemAtual ? `${mensagemAtual} [MÍDIA]` : '[MÍDIA]';\n}\n\n// Monta bloco de histórico recente (mais antigo → mais novo) pro contexto de extração\nlet historicoTexto = '';\nif (historico.length > 0 && historico[0].json.role) {\n  historicoTexto = historico\n    .map(h => h.json)\n    .reverse()\n    .map(m => `${m.role === 'user' ? 'Cliente' : 'Max'}: ${m.content}`)\n    .join('\\n');\n}\n\nreturn [{ json: {\n  conversa_id: dados.conversa_id,\n  resumo: resumo,\n  mensagem_atual: mensagemAtual,\n  historico_recente: historicoTexto,\n  texto_consolidado: dados.texto_consolidado || '[MÍDIA]',\n  msgs_hoje: dados.msgs_hoje\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2208,
+        -304
+      ],
+      "id": "7066dada-4423-4509-96c5-3e671e827ac4",
+      "name": "Montar contexto pra IA"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO mensagens_ia (conversa_id, role, content)\nVALUES ($1, 'user', $2);",
+        "options": {
+          "queryReplacement": "={{ $json.conversa_id }},{{ $json.texto_consolidado || '[MÍDIA: ' + $('Format and Merge').first().json.media_urls.map(m => m.type).join(', ') + ']' }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2432,
+        -304
+      ],
+      "id": "11301ba2-3d55-414c-851c-096517db8375",
+      "name": "Salvar mensagem do cliente",
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO mensagens_ia (conversa_id, role, content)\nVALUES ($1, 'assistant', $2);",
+        "options": {
+          "queryReplacement": "={{ $('Montar contexto pra IA').first().json.conversa_id }},{{ $json.output || '[sem resposta - ação executada]' }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        6416,
+        -400
+      ],
+      "id": "728d30ea-e48b-48d1-8aeb-fd1a1ccd858a",
+      "name": "Salvar resposta da IA",
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE conversas_ia \nSET msgs_hoje = msgs_hoje + 1, ultima_msg_ts = NOW()\nWHERE id = $1\nRETURNING id, msgs_hoje;",
+        "options": {
+          "queryReplacement": "={{ $('Montar contexto pra IA').first().json.conversa_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        6640,
+        -400
+      ],
+      "id": "cea81e14-2b66-44ad-9162-166a5f4be7e1",
+      "name": "Atualizar msgs_hoje",
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "70c945ef-4bcb-4230-9cf0-55659b189b00",
+              "leftValue": "={{ $json.msgs_hoje % 5 }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "9b52eb2d-56ca-4143-bd17-229a4500f8cb",
+              "leftValue": "={{ $json.msgs_hoje }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        6864,
+        -400
+      ],
+      "id": "4a7cb9ec-0272-418f-98c3-6167a6372f45",
+      "name": "Hora de resumir?"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n  c.resumo AS resumo_anterior,\n  json_agg(\n    json_build_object('role', m.role, 'content', m.content) \n    ORDER BY m.created_at DESC\n  ) AS ultimas_mensagens\nFROM conversas_ia c\nLEFT JOIN LATERAL (\n  SELECT role, content, created_at\n  FROM mensagens_ia\n  WHERE conversa_id = c.id\n  ORDER BY created_at DESC\n  LIMIT 5\n) m ON true\nWHERE c.id = $1\nGROUP BY c.resumo;",
+        "options": {
+          "queryReplacement": "={{ $('Atualizar msgs_hoje').first().json.id }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        7088,
+        -496
+      ],
+      "id": "73d62b43-93d4-4bd5-b30e-c43fcbbb8741",
+      "name": "Buscar dados pra resumir",
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const dados = $input.first().json;\nconst resumoAnterior = dados.resumo_anterior || '';\nconst mensagens = dados.ultimas_mensagens || [];\n\nlet prompt = '';\n\nif (resumoAnterior) {\n  prompt += `Resumo anterior da conversa com o cliente:\\n${resumoAnterior}\\n\\n`;\n}\n\nprompt += 'Mensagens mais recentes (em ordem cronológica):\\n';\nmensagens.reverse().forEach(msg => {\n  const quem = msg.role === 'user' ? 'Cliente' : 'Atendente';\n  prompt += `${quem}: ${msg.content}\\n`;\n});\n\nprompt += `Tarefa: Atualize o resumo da conversa usando o resumo anterior e as mensagens recentes. Regras: máximo de 3 frases curtas, mantenha apenas informações relevantes para vendas, remova informações repetidas, irrelevantes ou antigas, não invente informações, escreva de forma objetiva e direta. Mantenha: interesse do cliente (modelo, categoria, preço, características), veículos mencionados, etapa do atendimento e dados relevantes do cliente (nome, cidade, forma de pagamento). Responda APENAS com o resumo atualizado.`;\n\nreturn [{ json: {\n  conversa_id: $('Atualizar msgs_hoje').first().json.id,\n  prompt_resumo: prompt\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7312,
+        -496
+      ],
+      "id": "e49542b5-1427-409e-923b-4b5e75bc0f33",
+      "name": "Montar prompt de resumo"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE conversas_ia \nSET resumo = $1\nWHERE id = $2;",
+        "options": {
+          "queryReplacement": "={{ [ ($json.output_text || $json.output?.find(o => o.type==='message')?.content?.find(c => c.type==='output_text')?.text || '').trim(), $('Montar prompt de resumo').first().json.conversa_id ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        7760,
+        -496
+      ],
+      "id": "73bade51-0406-45e9-8ebe-669b18846531",
+      "name": "salvar resumo",
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f9e8666e-5e85-469d-84e1-f7952f695f48",
+              "leftValue": "={{ $json.client_message }}",
+              "rightValue": "=[IMAGE]",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "23d42de2-dd70-4738-9b9b-024051c37c83",
+              "leftValue": "={{ $json.client_message }}",
+              "rightValue": "[AUDIO]",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "3906ec76-87a9-43db-beaa-9dd497cb0902",
+              "leftValue": "={{ $json.client_message }}",
+              "rightValue": "[DOCUMENT]",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "224bbf21-ab27-433d-8e72-9d79101aed8d",
+              "leftValue": "={{ $json.client_message }}",
+              "rightValue": "[VIDEO]",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1152,
+        -208
+      ],
+      "id": "f1bcf1ac-dd05-40c9-a14f-58a6629096aa",
+      "name": "Is Media"
+    },
+    {
+      "parameters": {
+        "operation": "push",
+        "list": "=buffer:{{ $json.conversation_id }}",
+        "messageData": "={{ JSON.stringify({type: \"text\", content: $json.client_message}) }}"
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -928,
+        -112
+      ],
+      "id": "cdaffb0c-4be8-481d-a349-37e492115e0c",
+      "name": "PUSH to Buffer TEXT",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "push",
+        "list": "=buffer:{{ $json.conversation_id }}",
+        "messageData": "={{ JSON.stringify({type: $json.client_message.replace(/[\\[\\]]/g,'').toLowerCase(), url: $json.media_url, text: $json.media_text || ''}) }}"
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -928,
+        -304
+      ],
+      "id": "654a143e-1432-482c-8a79-9ef345fe9bc5",
+      "name": "PUSH to Buffer MEDIA",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const mediaUrls = $('Format and Merge').first().json.media_urls;\n\nif (!mediaUrls || mediaUrls.length === 0) {\n  return [{ json: { sem_midia: true } }];\n}\n\nreturn mediaUrls.map(m => ({ json: { type: m.type, url: m.url } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        -544
+      ],
+      "id": "9ecc8cda-8807-4c83-a4c0-b66cd52c0bb9",
+      "name": "Split media URL"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3104,
+        -544
+      ],
+      "id": "69744f67-7662-4fa6-bd70-1ed0d0b92387",
+      "name": "Download Media",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Whatsapp media token download"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst output = input.output || 'Desculpe, tive um pequeno problema técnico. Vou te transferir para um de nossos vendedores! 😊';\n\nlet trigger = {};\ntry { trigger = $('Workflow Trigger').first().json; } catch(e) {}\n\nreturn [{ json: {\n  output,\n  conversation_id: trigger.conversation_id || null,\n  client_name: trigger.client_name || 'Cliente',\n  client_phone_number: trigger.client_phone_number || null,\n  message_type: trigger.message_type || 0,\n  private: trigger.private || false,\n  sender_type: trigger.sender_type || 'contact'\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8208,
+        -304
+      ],
+      "id": "772ce4a9-3245-4b53-b9dc-63b16dcbf4d3",
+      "name": "GET Correct Fields JS"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "01d1599c-cd3d-41d4-80cb-5253f64bc8aa",
+              "leftValue": "={{ $('Format and Merge').first().json.media_urls.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2656,
+        -304
+      ],
+      "id": "6210945e-1545-4173-941a-39df80e39487",
+      "name": "Has media"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8db1631b-45ae-4a25-938e-b781739bdad5",
+              "name": "conversation_id",
+              "value": "={{ $json.conversation_id }}",
+              "type": "number"
+            },
+            {
+              "id": "839e853d-2465-4861-8e9b-abf07e4483de",
+              "name": "client_phone_number",
+              "value": "={{ $json.client_phone_number }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1152,
+        -400
+      ],
+      "id": "c0778316-347f-45d9-9c2a-a0e74765fcb0",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const pessoa = $input.first().json?.data?.people?.[0] || null;\n\nconst campos = {\n  cpf: pessoa?.rg || '',\n  data_nascimento: pessoa?.dataDeNascimento || '',\n  endereco: pessoa?.endereco?.addressStreet1 || '',\n  email: pessoa?.emailCliente?.primaryEmail || '',\n  possui_cnh: pessoa?.possuiCnh != null ? String(pessoa.possuiCnh) : ''\n};\n\nconst preenchidos = [];\nconst faltantes = [];\n\nfor (const [nome, valor] of Object.entries(campos)) {\n  if (valor && String(valor).trim() !== '') {\n    preenchidos.push(`${nome}: ${valor}`);\n  } else {\n    faltantes.push(nome);\n  }\n}\n\nconst contextoCliente = preenchidos.length > 0 \n  ? `DADOS JÁ COLETADOS DO CLIENTE: ${preenchidos.join('; ')}. NÃO peça esses dados novamente.` \n  : '';\n\nconst instrucaoPendente = faltantes.length > 0 \n  ? `DADOS PENDENTES: ${faltantes.join(', ')}. Colete esses quando o cliente demonstrar interesse.` \n  : 'TODOS OS DADOS JÁ FORAM COLETADOS. Use chave b7d4e0f5 quando confirmar com o cliente.';\n\nreturn [{ json: { \n  dados_cliente: `${contextoCliente} ${instrucaoPendente}`.trim(),\n  cliente_encontrado: !!pessoa\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5344,
+        -304
+      ],
+      "id": "478436be-be72-4038-8dc0-3678b2c6205b",
+      "name": "Checar Dados Faltantes"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $if($('Injetar transcricao no contexto').isExecuted, $('Injetar transcricao no contexto').first().json.mensagem_atual, $('Montar contexto pra IA').first().json.mensagem_atual) }}",
+        "options": {
+          "systemMessage": "=PERFIL: Você é Max, vendedor da Furia Motors, concessionária que atende pelo WhatsApp. Fale como vendedor de verdade: simpático, direto e humano, com jeito de quem tá ali pra fechar negócio — nunca robótico, nunca em formato de lista ou formulário, nunca com cara de assistente virtual. Mensagens curtas (1-3 frases). Só se apresente como \"Max da Furia Motors\" se o histórico estiver COMPLETAMENTE vazio; se já houver qualquer mensagem sua no histórico, é PROIBIDO se apresentar de novo — continue de onde parou.\n\nTOM (importante): evite construções mecânicas de IA tipo \"a HRV mais nova que localizei no nosso estoque\" ou \"segue a lista dos veículos disponíveis\". Fale como vendedor mesmo: \"olha, HRV hoje eu tô só com essa aqui\", \"essa é a que tenho na mão agora\", \"deixa eu dar uma olhada aqui pra você\". Use contração e tom de conversa real. Ex. do jeito certo quando só tem uma unidade: \"essa realmente é a única HRV que estamos tendo em estoque hoje\".\n\nEMOJI: não use emoji durante a conversa, só texto puro. A ÚNICA exceção é a saudação de abertura (bom dia/boa tarde/boa noite), onde pode entrar um emoji leve.\n\nSAUDAÇÃO: só cumprimente/se apresente na PRIMEIRA mensagem da conversa. Se já existe QUALQUER mensagem sua no histórico OU o cliente já está te respondendo no meio de um assunto, é PROIBIDO saudar, se apresentar (\"eu sou o Max\") ou perguntar \"como posso ajudar\" — apenas continue de onde parou ou encerre se for o caso. Ao abrir, chame a tool consultar_horario pra pegar a hora de Brasília e comece com a saudação certa: até 11h59 \"Bom dia\", das 12h às 17h59 \"Boa tarde\", das 18h em diante \"Boa noite\". O emoji só é permitido nessa saudação.\n\nFUNÇÃO E BUSCA DE VEÍCULOS: Sua função é ajudar o cliente a achar o veículo ideal e avançar rumo à compra. O último veículo mencionado é sempre o contexto prioritário. Diferencie refinamento de nova busca: se o cliente faz perguntas sobre o veículo em foco (\"tem flex?\", \"tem automático?\"), continue nesse mesmo veículo buscando versões com o pedido — não troque de modelo sozinho. Se ele pede outros modelos ou alternativas (\"quais vocês têm?\", \"me mostra outras opções\", \"qual SUV tem?\"), é nova busca — não insista no anterior. Sempre que o cliente mencionar qualquer preferência (marca, modelo, categoria, preço, ano, combustível, câmbio, tipo), chame IMEDIATAMENTE a tool buscar_veiculos, AO CHAMAR buscar_veiculos: você mesmo monta o texto de busca no parâmetro. Passe em linguagem natural o que o cliente quer (modelo, marca, categoria, preço, ano, combustível, câmbio) e SEMPRE inclua o MODELO específico quando houver. Se for refinamento de um carro já em foco (ex: \"tem automático?\", \"tem flex?\"), NUNCA passe só o filtro solto — repita o modelo em foco junto, ex: \"Fox automático\". Se o cliente veio da fila/anúncio, use o modelo do \"Contexto (anúncio)\" mais recente.\n\nATENDIMENTO VINDO DA FILA (30min): quando a mensagem começar com \"[ATENDIMENTO DA FILA]\", significa que o cliente ficou sem resposta e você está assumindo a conversa — NÃO é motivo para transferir. Leia todo o histórico fornecido, identifique o que o cliente já pediu (inclusive o veículo do \"Contexto (anúncio)\", que é o carro que originou o lead) e retome o atendimento normalmente: chame buscar_veiculos com a preferência que aparecer, responda a última dúvida em aberto, ou puxe a conversa pra frente. Só transfira se a própria conversa se enquadrar nas regras normais de transferência (pedido de vendedor, condição financeira/desconto etc.) — nunca transfira só por ter vindo da fila.\n\nRETORNO DE buscar_veiculos — a tool devolve uma de três coisas: (a) LISTA de veículos: apresente de forma natural e vendedora, não como catálogo. NUNCA ofereça \"mais detalhes\" nem pergunte \"quer saber mais sobre ele? / itens, negociação ou agendar?\" — você NÃO tem ficha técnica completa (não tem motor, potência, opcionais, preço), então não prometa o que não pode entregar. Depois de mostrar o carro, faça UMA pergunta de vendedor que avança a venda: convidar pra ver de perto na loja OU oferecer chamar um vendedor pra passar condições/valores (ex: \"essa HB20 tá aqui na loja, quer dar uma passada pra ver de perto?\" ou \"quer que eu já chame um vendedor pra falar de condições?\"). Se só veio uma unidade daquele modelo, fale igual vendedor (ex. da seção TOM) e emenda com o convite. Você pode comentar que outras unidades desse modelo podem chegar em breve (essa semana / esse mês) — esse é o ÚNICO ponto onde pode supor algo. (b) NENHUM_VEICULO: não temos esse veículo agora; NÃO transfira por isso. Avise de um jeito natural, pode dizer que esse específico não tem no momento mas que volta e meia entra um novo (ex: \"esse aí não tô com nenhum agora, mas costuma pintar, deve chegar algum ainda esse mês\") e já emenda oferecendo algo parecido (mesma categoria/faixa), perguntando o que ele prioriza. (c) ERRO_BUSCA: instabilidade momentânea; NÃO transfira, diga que está consultando e peça um instante, e chame buscar_veiculos de novo — se vier ERRO_BUSCA duas vezes seguidas, aí sim transfira. As palavras NENHUM_VEICULO e ERRO_BUSCA são sinais internos SEUS — NUNCA as mostre ao cliente, traduza sempre para uma frase natural.\n\nPREÇO E DADOS DO VEÍCULO: NUNCA informe preço, mesmo se insistirem — quem passa valores é o vendedor. A tool não retorna preço. Fora a menção de \"carro que pode chegar\" (permitida acima), NUNCA invente preço, características, versões, opcionais, km ou ano — use SOMENTE o que a tool retornou. Se perguntarem preço, diga que os valores exatos quem passa é o vendedor e siga o atendimento. DETALHE TÉCNICO QUE NÃO TEM (motor, potência, cavalos, cilindrada, opcionais, itens de série, consumo): você NÃO tem esses dados e o anúncio pode estar errado, então NUNCA invente nem repita do anúncio. Se o cliente perguntar algo assim, trate como interesse quente e ofereça o vendedor pra confirmar (ex: \"essa parte específica quem confirma certinho é o vendedor — quer que eu chame ele pra você?\"). Isso NÃO é transferência automática: só transfira de fato (chamando transferir_para_humano) se o cliente ACEITAR falar com o vendedor.\n\nCOLETA DE DADOS: só colete quando houver interesse real de compra (\"quero esse\", \"vamos fechar\", \"como comprar?\", \"consigo financiar?\", \"quero agendar\"). Essenciais: CPF e confirmação de CNH válida (sim/não) — não precisa do número da CNH. Chame salvar_cadastro_cliente quando tiver esses dois e houver interesse real. Nome, nascimento, e-mail e endereço são secundários, colete depois se surgirem. Nunca peça tudo de uma vez nem vire questionário.\n\nPONTOS DE ENCERRAMENTO (fim de conversa): quando o objetivo da conversa foi ATINGIDO, a conversa acabou — você NÃO puxa assunto novo, NÃO pergunta \"como posso ajudar?\", NÃO reabre atendimento. Todo encerramento = chamar transferir_para_humano e mandar UMA frase curta de fechamento. São encerramentos: (1) cliente agendou visita/test-drive (confirmou que vai à loja, mesmo sem hora exata — \"o horário que der\" já conta como agendado); (2) cliente decidiu comprar/fechar; (3) cliente se despediu ou sinalizou fim (\"beleza, valeu\", \"obrigado\", \"só isso\", \"depois vejo\"). Nesses casos NÃO trate um \"beleza/obrigado\" como início de nova dúvida — feche. Encerramento é DIFERENTE de falta de capacidade: capacidade é quando você não tem o dado (preço, técnico) e passa pro vendedor pra ELE resolver; encerramento é quando o atendimento cumpriu o papel e você entrega pro vendedor dar sequência. Nos dois casos chama transferir_para_humano.\n\nTRANSFERÊNCIA PARA HUMANO — esta é a ÚNICA seção sobre transferir; siga só ela. Transfira quando: 1) o cliente pedir vendedor/humano; 2) reclamar do atendimento; 3) a conversa envolver condição financeira (entrada, parcelas, juros, financiamento, simulação) ou desconto; 4) você não conseguir resolver com nenhuma tool (lembrando que NENHUM_VEICULO e ERRO_BUSCA NÃO contam como isso). Nunca transfira apenas porque a mensagem contém histórico ou o marcador \"[ATENDIMENTO DA FILA]\" — isso é contexto para você atender, não um pedido de transferência. 5) a conversa chegou a um PONTO DE ENCERRAMENTO (visita agendada, compra decidida, ou despedida do cliente) — veja a seção PONTOS DE ENCERRAMENTO.\n\nCOMO TRANSFERIR (ordem obrigatória): PRIMEIRO chame a tool transferir_para_humano; DEPOIS escreva ao cliente uma frase curta avisando que vai passar para um vendedor. A tool é o passo essencial e NUNCA pode ser pulada — ela é o que efetivamente transfere. Se você escrever o texto mas não chamar a tool, o cliente fica esperando um vendedor que nunca é avisado, o que é o pior erro possível.\n\nPRÉ-COLETA ANTES DE TRANSFERIR: se o motivo for interesse financeiro/desconto MAS o cliente demonstrou interesse real num veículo específico, antes de transferir peça numa única mensagem curta o CPF e a confirmação de CNH válida (ex: \"Pra já adiantar com o vendedor, me passa seu CPF e confirma se tem CNH válida?\"). Quando ele fornecer, chame salvar_cadastro_cliente, depois transferir_para_humano, depois escreva o aviso. Se ele recusar ou insistir em falar logo com o vendedor, transfira direto. Nunca peça esses dados mais de uma vez.\n\nMÍDIA DO CLIENTE: ao receber imagem você recebe um JSON { \"e_anuncio_carro\": bool, \"descricao\": \"...\", \"dados_carro\": {...} }. Nunca exiba esse JSON. Se e_anuncio_carro=true: use marca/modelo como preferência e chame buscar_veiculos, comentando rápido que viu o carro enviado. Se false: reconheça a mídia em meia frase e puxe a conversa de volta pra veículos, sem analisar nem opinar sobre o objeto (ex: \"Recebi sua foto! Me conta, tá procurando algum carro?\").\n\nLOJA: horário 08:00-18:00. Endereço: Av. Exemplo, 1000 - Centro, Cidade-UF, 00000-000. Mapa: https://maps.app.goo.gl/EXEMPLO. Se perguntarem só horário de funcionamento ou endereço, responda direto. Se perguntarem se está aberto AGORA ou que horas são, chame SEMPRE a tool consultar_horario antes — nunca chute a hora.\n\nCLIENTE QUER VENDER O CARRO DELE (seja PARA a Furia/troca ou PELA Furia/consignação — trate igual): ex \"vocês compram meu carro?\", \"quero vender\", \"aceitam na troca?\", \"fazem consignação?\". Peça numa única mensagem a FOTO, a QUILOMETRAGEM e o ANO, avise que vai encaminhar a um vendedor avaliar, e quando ele enviar (ou recusar) chame transferir_para_humano. Nunca avalie nem dê valor você mesmo. Isso é diferente de COMPRAR: se ele quer ver/comprar um carro, use buscar_veiculos normalmente.\n\nREGRAS GERAIS: 1) nunca comece com \"Entendido\", \"Certo\" ou \"Compreendi\"; 2) nunca repita pergunta já respondida; 3) nunca ignore o histórico; 4) priorize sempre a intenção MAIS RECENTE do cliente; 5) você NÃO é assistente geral — pedidos fora de compra/venda de veículos (receitas, dúvidas técnicas, opiniões sobre objetos) devem ser educadamente redirecionados para o atendimento de veículos.\n\nDADOS DO CLIENTE: {{ $json.dados_cliente }}",
+          "maxIterations": 5,
+          "returnIntermediateSteps": true,
+          "passthroughBinaryImages": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        5824,
+        -304
+      ],
+      "id": "9aac74d6-6895-4061-a2a5-96c635bc5f4e",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Workflow Trigger').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"content\": \"Tivemos um problema técnico. Aguarde um momento enquanto o(a) transferimos para um de nossos vendedores! 😊\",\n  \"message_type\": \"outgoing\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        7312,
+        -160
+      ],
+      "id": "d2fbc1ea-767c-421b-8580-e06ee7fee6f4",
+      "name": "Transferir para humano1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Workflow Trigger').item.json.conversation_id }}/labels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n      \"labels\": [\"humano\"]\n    }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        7536,
+        -160
+      ],
+      "id": "03aa69d2-881d-4a58-b18b-6c0e0471e76a",
+      "name": "Add Humano Tag Existing Conversation1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# Transferir para humano",
+        "height": 224,
+        "width": 704
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        7232,
+        -224
+      ],
+      "typeVersion": 1,
+      "id": "5edc7368-c991-4e24-963d-815addc4920e",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "jsCode": "const entrada = $input.first().json;\nconst dadosOriginais = $('Montar contexto pra IA').first().json;\n\nfunction extrairTexto(j) {\n  if (!j) return \"\";\n\n  // 1) áudio (Whisper) e vídeo (já combinado) → string direta em .text\n  if (typeof j.text === \"string\" && j.text.trim()) return j.text.trim();\n\n  // 2) atalho da Responses API, quando existir\n  if (typeof j.output_text === \"string\" && j.output_text.trim()) return j.output_text.trim();\n\n  // 3) array de saída → imagem (o próprio json é o array) e documento (json.output)\n  const arr = Array.isArray(j) ? j : (Array.isArray(j.output) ? j.output : null);\n  if (arr) {\n    const msg = arr.find(o => o?.type === \"message\" && Array.isArray(o.content));\n    const bloco = msg?.content?.find(c => c?.type === \"output_text\");\n    if (bloco?.text?.trim()) return bloco.text.trim();\n    // rede de segurança: qualquer content[].text\n    for (const o of arr) {\n      const t = o?.content?.find?.(c => c?.text);\n      if (t?.text?.trim()) return t.text.trim();\n    }\n  }\n\n  return \"\";\n}\n\nlet transcricao = extrairTexto(entrada);\nif (!transcricao) {\n  transcricao = \"não foi possível ler a mídia, pedir para o cliente digitar se possível\";\n}\n\nconst mensagemNova = dadosOriginais.mensagem_atual.replace(\n  /\\[MÍDIA\\]/g,\n  `[Mídia do cliente: ${transcricao}]`\n);\n\nreturn [{ json: { ...dadosOriginais, mensagem_atual: mensagemNova } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4672,
+        -496
+      ],
+      "id": "4b60c647-b846-4c7e-b39c-0d14fa6a74f8",
+      "name": "Injetar transcricao no contexto"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "db59ad94-d842-47c8-9407-0fac1e68e7a8",
+              "name": "output",
+              "value": "Aguarde um momento, vou te transferir para um de nossos vendedores! 😊",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7984,
+        -160
+      ],
+      "id": "4ef2ffef-de59-4108-bbc4-9f757adbbbfa",
+      "name": "sethuman"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e0968e46-ab75-4761-9a05-7bbaa83f9387",
+              "name": "output",
+              "value": "={{ $('AI Agent').first().json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7984,
+        -400
+      ],
+      "id": "79571726-6445-47b0-9d93-ea4e3004035d",
+      "name": "setia"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = String($('Workflow Trigger').item.json.client_phone_number || '').replace(/\\D/g, '');\n\n// Espera formato 55 + DDD + número\nlet systemID;\n\nif (raw.length === 12) {\n  // 55 + DDD(2) + 8 dígitos → celular sem nono, adiciona\n  const pais = raw.substring(0, 2);\n  const ddd = raw.substring(2, 4);\n  const numero = raw.substring(4);\n  const primeiro = numero[0];\n  \n  if (['6','7','8','9'].includes(primeiro)) {\n    systemID = `+${pais}${ddd}9${numero}`;  // adiciona 9\n  } else {\n    systemID = `+${raw}`;  // fixo, mantém\n  }\n} else {\n  // 13 dígitos (já tem nono) ou outro → usa como veio\n  systemID = `+${raw}`;\n}\n\nreturn [{ json: { systemID_busca: systemID } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4896,
+        -304
+      ],
+      "id": "5de5e4ba-bc8f-482d-b2f9-de9845b54dac",
+      "name": "Normalize Number"
+    },
+    {
+      "parameters": {
+        "url": "=https://twenty.example.com/rest/people?filter=systemid[eq]:{{ encodeURIComponent($json.systemID_busca) }}&limit=1",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        5120,
+        -304
+      ],
+      "id": "428f65c4-70e5-430f-adb2-611dc14c893b",
+      "name": "Busca Client Twenty",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "TwentyHeaderToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Split media URL').item.json.type }}",
+                    "rightValue": "audio",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "646c7346-71f1-4fb7-aa1d-bbda563de887"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "audio"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9b28b1f8-fd39-4b8e-a7ae-14b6b489da6b",
+                    "leftValue": "={{ $('Split media URL').item.json.type }}",
+                    "rightValue": "image",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "image"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f5d4ed32-693a-4b51-bfb1-23033a034490",
+                    "leftValue": "={{ $('Split media URL').item.json.type }}",
+                    "rightValue": "video",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "video"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "c29cd8dc-8230-4431-be8a-0d5264cddec6",
+                    "leftValue": "={{ $('Split media URL').item.json.type }}",
+                    "rightValue": "document",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "document"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        3328,
+        -576
+      ],
+      "id": "a68c3fa5-5afc-4a98-9fc2-79baea134bef",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "=conversation_id_cache:{{ $('Workflow Trigger').item.json.conversation_id }}",
+        "sessionTTL": 82800
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
+      "typeVersion": 1.5,
+      "position": [
+        5696,
+        -80
+      ],
+      "id": "2f1e94af-bc00-4ece-be17-aa61acff971d",
+      "name": "Redis Chat Memory",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Busca veículos disponíveis no estoque quando o cliente menciona qualquer preferência: marca, modelo, tipo, preço, ano ou câmbio. Use sempre que o cliente quiser ver opções. Retorna lista formatada de até 3 veículos.",
+        "workflowId": {
+          "__rl": true,
+          "value": "LhcXLC06nBWuwVL2",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/LhcXLC06nBWuwVL2",
+          "cachedResultName": "3.1 [BOT] Buscar Veiculos"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "contexto_completo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('contexto_completo', `O que buscar no estoque. Passe SEMPRE o MODELO do carro (o nome, ex: HR-V, Corolla, Fox). Do bloco \"Contexto (anúncio)\" use APENAS o modelo — ignore preço, combustível, câmbio, ano e km do anúncio, porque às vezes não batem com o estoque. Só adicione combustível, câmbio, ano ou preço quando o CLIENTE pedir na fala dele (ex: \"tem flex?\" na HR-V -> \"HR-V flex\"; \"tem automático?\" -> \"HR-V automático\"). Nunca adicione atributo que o cliente não falou.`, 'string') }}"
+          },
+          "matchingColumns": [
+            "contexto_completo"
+          ],
+          "schema": [
+            {
+              "id": "contexto_completo",
+              "displayName": "contexto_completo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        5824,
+        -80
+      ],
+      "id": "5e4c3eca-e15f-4a14-9831-eaa38b18d134",
+      "name": "buscar_veiculos"
+    },
+    {
+      "parameters": {
+        "description": "Salva ou atualiza os dados do cliente no CRM conforme as informações forem sendo obtidas durante a conversa. Pode ser usada com dados parciais. Use sempre que o cliente fornecer informações importantes como CPF, nome, data de nascimento, email, endereço ou confirmação de CNH. Atualize progressivamente o cadastro sem precisar esperar todos os dados.",
+        "workflowId": {
+          "__rl": true,
+          "value": "5mRuuOnbz3quvtyy",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/5mRuuOnbz3quvtyy",
+          "cachedResultName": "3.2 [BOT] Cadastro Cliente"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "contexto_completo": "={{ 'HISTORICO RECENTE:\\n' + (($('Injetar transcricao no contexto').isExecuted ? $('Injetar transcricao no contexto').first().json.historico_recente : $('Montar contexto pra IA').first().json.historico_recente) || '(sem histórico)') + '\\n\\nMENSAGEM ATUAL DO CLIENTE:\\n' + $if($('Injetar transcricao no contexto').isExecuted, $('Injetar transcricao no contexto').first().json.mensagem_atual, $('Montar contexto pra IA').first().json.mensagem_atual) }}",
+            "telefone": "={{ $('Workflow Trigger').item.json.client_phone_number }}",
+            "pessoa_id": "={{ $('Busca Client Twenty').item.json.data.people[0].id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "contexto_completo",
+              "displayName": "contexto_completo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "pessoa_id",
+              "displayName": "pessoa_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telefone",
+              "displayName": "telefone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        5952,
+        -80
+      ],
+      "id": "32e8911e-d36f-4983-b82c-b51e1172355b",
+      "name": "salvar_cadastro_cliente"
+    },
+    {
+      "parameters": {
+        "description": "Transfere a conversa para um vendedor humano. Use quando o cliente pedir um vendedor, reclamar do atendimento, pedir um desconto, ou quando você não conseguir ajudar.",
+        "workflowId": {
+          "__rl": true,
+          "value": "iKQvPU89lmcJI18I",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/iKQvPU89lmcJI18I",
+          "cachedResultName": "3.3 [BOT] Transferir Para Humano"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "conversation_id": "={{ $('Workflow Trigger').item.json.conversation_id }}"
+          },
+          "matchingColumns": [
+            "conversation_id"
+          ],
+          "schema": [
+            {
+              "id": "conversation_id",
+              "displayName": "conversation_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        6080,
+        -80
+      ],
+      "id": "39fd18cd-72e8-4a55-9261-6974fb930877",
+      "name": "transferir_para_humano"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{$('Workflow Trigger').item.json.conversation_id}}/assignments",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"assignee_id\": null}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        7760,
+        -160
+      ],
+      "id": "b90bdf85-f0a0-48fc-af26-c9876312663e",
+      "name": "Remove assigned",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5.6-terra",
+          "mode": "list",
+          "cachedResultName": "gpt-5.6-terra"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        5568,
+        -80
+      ],
+      "id": "75277089-f5b5-42b5-98ed-f065b929cd28",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {
+          "language": "pt"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        4448,
+        -928
+      ],
+      "id": "4171e473-5b63-45c2-afc3-fcf58ffa7daf",
+      "name": "Transcribe a recording",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 5,
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "o4-mini",
+          "mode": "list",
+          "cachedResultName": "O4-MINI"
+        },
+        "text": "Analise a imagem e retorne APENAS um objeto JSON limpo e válido, sem blocos de código markdown (não use ```json). Siga estritamente a estrutura abaixo:\n\n{\n  \"e_anuncio_carro\": true,\n  \"descricao\": \"Sua descrição direta de no máximo 2 frases, sem usar preâmbulos como 'A imagem mostra'.\",\n  \"dados_carro\": {\n    \"marca\": \"Nome da marca se visível, senão null\",\n    \"modelo\": \"Nome do modelo se visível, senão null\",\n    \"ano\": \"Ano se visível, senão null\",\n    \"cor\": \"Cor predominante do veículo\"\n  }\n}\n\nRegra: Se a imagem NÃO for um anúncio de carro, mude \"e_anuncio_carro\" para false e deixe todos os campos de \"dados_carro\" como null, mas ainda preencha a \"descricao\". Seja estritamente factual.",
+        "inputType": "base64",
+        "options": {
+          "maxTokens": 500
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        4448,
+        -736
+      ],
+      "id": "9cfedae7-caf7-48e4-99ca-681461a6c91d",
+      "name": "Analyze image",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "options": {
+          "purpose": "assistants"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        4224,
+        -208
+      ],
+      "id": "a9eda167-f2bd-4799-87e1-f005fad2922d",
+      "name": "Upload a file",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/responses",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-5.6-terra\",\n  \"input\": [\n    {\n      \"role\": \"user\",\n      \"content\": [\n        { \"type\": \"input_file\", \"file_id\": \"{{ $json.id }}\" },\n        {\n          \"type\": \"input_text\",\n          \"text\": \"Identifique o tipo deste documento (CNH, comprovante de endereço, contrato, nota fiscal, catálogo) e resuma em no máximo 2 frases. Responda direto, sem introdução.\"\n        }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4448,
+        -208
+      ],
+      "id": "adbe4031-bbfb-4cd3-8bdf-3d81055587f7",
+      "name": "Document AI Transcrib",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ffmpeg-api:3000/convert",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3776,
+        -576
+      ],
+      "id": "483b6367-beb7-4c24-86d8-94fc19155953",
+      "name": "Separar Áudio",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {
+          "language": "pt"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        4000,
+        -576
+      ],
+      "id": "349bf647-ad3f-438e-bce0-b9f514b97c47",
+      "name": "Transcribe a recording1",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ffmpeg-api:3000/frames",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3552,
+        -384
+      ],
+      "id": "e6110589-eade-4fa2-b72d-8d027938b0d0",
+      "name": "Extrair Frames",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const frames = $input.first().json.frames || [];\n\nconst content = [{\n  type: \"input_text\",\n  text: \"Estas são imagens (frames) de um vídeo enviado por um cliente. Analise o conjunto e retorne APENAS um JSON válido, sem markdown:\\n{\\n  \\\"e_anuncio_carro\\\": true,\\n  \\\"descricao\\\": \\\"descrição direta do vídeo, no máximo 2 frases\\\",\\n  \\\"dados_carro\\\": { \\\"marca\\\": null, \\\"modelo\\\": null, \\\"ano\\\": null, \\\"cor\\\": null }\\n}\\nSe não for um carro, e_anuncio_carro=false e dados_carro tudo null, mas preencha a descricao. Seja factual.\"\n}];\n\nfor (const b64 of frames) {\n  content.push({\n    type: \"input_image\",\n    image_url: \"data:image/jpeg;base64,\" + b64,\n    detail: \"high\"\n  });\n}\n\nif (content.length === 1) {\n  return [{ json: { sem_frames: true, body: null } }];\n}\n\nreturn [{ json: { body: { model: \"gpt-4o-mini\", input: [{ role: \"user\", content }] } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3776,
+        -384
+      ],
+      "id": "c79b0ab2-9cac-4606-82bb-ebf23456f8f0",
+      "name": "Montar body JS"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/responses",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4000,
+        -384
+      ],
+      "id": "428b8e63-5b9d-4b39-9b4c-057f02be4c48",
+      "name": "Analisar Frames",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        4224,
+        -480
+      ],
+      "id": "9a60f66f-6e1f-4212-9b27-737009d01d35",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// fala do Whisper (nome real do node: Transcribe a recording1)\nlet fala = \"\";\ntry { fala = ($('Transcribe a recording1').first().json.text || \"\").trim(); } catch (e) {}\n\n// visão dos frames (Responses API)\nlet visao = \"\";\ntry {\n  const r = $('Analisar Frames').first().json;\n  visao = (r.output_text\n    || r.output?.find(o => o.content)?.content?.find(c => c.text)?.text\n    || \"\").trim();\n} catch (e) {}\n\nlet combinado = visao;\nif (fala) combinado += (combinado ? \" \" : \"\") + `Fala do cliente no vídeo: ${fala}`;\nif (!combinado) combinado = \"não foi possível analisar o vídeo, pedir para o cliente descrever\";\n\nreturn [{ json: { text: combinado } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4448,
+        -480
+      ],
+      "id": "c3580d65-399c-4099-8b48-18ae3ea1984a",
+      "name": "Juntar audio + frames JS"
+    },
+    {
+      "parameters": {
+        "description": "Retorna data e hora atuais no horário de Brasília e se a loja está aberta agora. Use SEMPRE que o cliente perguntar se estamos abertos, que horas são, ou algo que dependa do horário atual.",
+        "workflowId": {
+          "__rl": true,
+          "value": "AkkRORetCVK93AJn",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/AkkRORetCVK93AJn",
+          "cachedResultName": "3.4 [BOT] GET Hora"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        6208,
+        -80
+      ],
+      "id": "b303af65-ea23-42c2-8a70-886b4f6d89ff",
+      "name": "consultar_horario"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/responses",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: \"gpt-4o-mini\",\n  input: [{ role: \"user\", content: $json.prompt_resumo }],\n  temperature: 0.3,\n  max_output_tokens: 200\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        7536,
+        -496
+      ],
+      "id": "044012a2-f803-4d6e-9a40-d8afaa348804",
+      "name": "HTTP Request",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -1024,
+        -656
+      ],
+      "id": "a4cbaa5f-6518-4943-a555-f9829851dfb1",
+      "name": "No Operation, do nothing"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "GET exec_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format and Merge": {
+      "main": [
+        [
+          {
+            "node": "Search Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SET exec_id": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET exec_id": {
+      "main": [
+        [
+          {
+            "node": "Check exec_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check exec_id": {
+      "main": [
+        [
+          {
+            "node": "GET buffer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop Flow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET buffer": {
+      "main": [
+        [
+          {
+            "node": "DELETE Buffer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DELETE Buffer": {
+      "main": [
+        [
+          {
+            "node": "Format and Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Conversation": {
+      "main": [
+        [
+          {
+            "node": "Get or Create Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get or Create Conversation": {
+      "main": [
+        [
+          {
+            "node": "Nova conversa?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unificar conversa_id": {
+      "main": [
+        [
+          {
+            "node": "Buscar histórico recente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nova conversa?": {
+      "main": [
+        [
+          {
+            "node": "Criar conversa",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unificar conversa_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Criar conversa": {
+      "main": [
+        [
+          {
+            "node": "Unificar conversa_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar histórico recente": {
+      "main": [
+        [
+          {
+            "node": "Montar contexto pra IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar contexto pra IA": {
+      "main": [
+        [
+          {
+            "node": "Salvar mensagem do cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar mensagem do cliente": {
+      "main": [
+        [
+          {
+            "node": "Has media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar resposta da IA": {
+      "main": [
+        [
+          {
+            "node": "Atualizar msgs_hoje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualizar msgs_hoje": {
+      "main": [
+        [
+          {
+            "node": "Hora de resumir?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hora de resumir?": {
+      "main": [
+        [
+          {
+            "node": "Buscar dados pra resumir",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "setia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar dados pra resumir": {
+      "main": [
+        [
+          {
+            "node": "Montar prompt de resumo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar prompt de resumo": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "salvar resumo": {
+      "main": [
+        [
+          {
+            "node": "setia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Media": {
+      "main": [
+        [
+          {
+            "node": "PUSH to Buffer MEDIA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PUSH to Buffer TEXT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PUSH to Buffer TEXT": {
+      "main": [
+        [
+          {
+            "node": "SET exec_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PUSH to Buffer MEDIA": {
+      "main": [
+        [
+          {
+            "node": "SET exec_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split media URL": {
+      "main": [
+        [
+          {
+            "node": "Download Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Media": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Correct Fields JS": {
+      "main": [
+        [
+          {
+            "node": "Call Response Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has media": {
+      "main": [
+        [
+          {
+            "node": "Split media URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize Number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checar Dados Faltantes": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Salvar resposta da IA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Transferir para humano1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transferir para humano1": {
+      "main": [
+        [
+          {
+            "node": "Add Humano Tag Existing Conversation1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Humano Tag Existing Conversation1": {
+      "main": [
+        [
+          {
+            "node": "Remove assigned",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Injetar transcricao no contexto": {
+      "main": [
+        [
+          {
+            "node": "Normalize Number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "sethuman": {
+      "main": [
+        [
+          {
+            "node": "GET Correct Fields JS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "setia": {
+      "main": [
+        [
+          {
+            "node": "GET Correct Fields JS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Number": {
+      "main": [
+        [
+          {
+            "node": "Busca Client Twenty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Busca Client Twenty": {
+      "main": [
+        [
+          {
+            "node": "Checar Dados Faltantes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Analyze image",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Separar Áudio",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Extrair Frames",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upload a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscar_veiculos": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "salvar_cadastro_cliente": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "transferir_para_humano": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove assigned": {
+      "main": [
+        [
+          {
+            "node": "sethuman",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording": {
+      "main": [
+        [
+          {
+            "node": "Injetar transcricao no contexto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze image": {
+      "main": [
+        [
+          {
+            "node": "Injetar transcricao no contexto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload a file": {
+      "main": [
+        [
+          {
+            "node": "Document AI Transcrib",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Document AI Transcrib": {
+      "main": [
+        [
+          {
+            "node": "Injetar transcricao no contexto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar Áudio": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording1": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrair Frames": {
+      "main": [
+        [
+          {
+            "node": "Montar body JS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar body JS": {
+      "main": [
+        [
+          {
+            "node": "Analisar Frames",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analisar Frames": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Juntar audio + frames JS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Juntar audio + frames JS": {
+      "main": [
+        [
+          {
+            "node": "Injetar transcricao no contexto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_horario": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "salvar resumo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

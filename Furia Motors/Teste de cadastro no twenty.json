@@ -1,0 +1,821 @@
+{
+  "name": "Teste de cadastro no twenty",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -48
+      ],
+      "id": "d64eb076-9d74-49c9-81a8-2fe2d13fcac6",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c08193ef-1478-4535-950a-be9d433b8ece",
+              "name": "text",
+              "value": "Boa! Deixa eu te cadastrar aqui, tá bom?",
+              "type": "string"
+            },
+            {
+              "id": "7006f66c-64cc-449e-aa3f-8fb75d50b7c8",
+              "name": "key",
+              "value": "buscar_veiculo",
+              "type": "string"
+            },
+            {
+              "id": "a05a1559-e079-4e76-abad-2f89511cd63b",
+              "name": "conversa_id",
+              "value": "123",
+              "type": "string"
+            },
+            {
+              "id": "d117dd89-21c4-4fe5-9fdc-2c9d1d1596ef",
+              "name": "phone_number",
+              "value": "5511999999999",
+              "type": "string"
+            },
+            {
+              "id": "feb55f2a-b10b-4ed6-94eb-da7b6f4485b7",
+              "name": "historico",
+              "value": "Cliente: Oi, meu nome é João Silva, CPF 123.456.789-00, nasci em 10/03/1990, moro na Rua das Flores 123 Anápolis GO, email joao@email.com, tenho CNH número 12345678.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        -48
+      ],
+      "id": "4afc66b7-f044-40ab-93f3-5d274f38890c",
+      "name": "Simulacao IA 1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e83c7bea-536a-4ec2-8798-1c56c6e10b04",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "a9d78sq0w",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        544
+      ],
+      "id": "4cd29265-cf05-4788-9e77-56c27d850b65",
+      "name": "Tem key?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"Compare os dados abaixo e me devolva apenas um JSON com os campos diferentes ou faltantes.\\n\\nHistórico:\\n{{ $json.historico }}\\n\\nAtual:\\n{{ $('HTTP Request1').item.json.data.person }}\"\n        }\n      ]\n    }\n  ]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        0,
+        768
+      ],
+      "id": "c0d8f6bf-74bb-4100-8de5-206c076b80c1",
+      "name": "IA Extratora",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = $input.first().json.output;\n\nconst mensagemLimpa = output.replace('a9d78sq0w', '').trim();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    mensagem_limpa: mensagemLimpa\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        544
+      ],
+      "id": "66b9b1ba-ebf1-4f8c-b8e2-4819f40c1e80",
+      "name": "Limpar key"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.text;\nconst d = JSON.parse(raw);\n\nconst payload = {};\n\nif (d.name?.firstName || d.name?.lastName) {\n  payload.name = {\n    firstName: d.name?.firstName ?? '',\n    lastName: d.name?.lastName ?? ''\n  };\n}\nif (d.emailCliente?.primaryEmail) {\n  payload.emails = { primaryEmail: d.emails.primaryEmail, additionalEmails: [] };\n}\nif (d.telefone?.primaryPhoneNumber) {\n  payload.phones = {\n    primaryPhoneNumber: d.telefone.primaryPhoneNumber,\n    primaryPhoneCallingCode: d.telefone.primaryPhoneCallingCode || '+55',\n    primaryPhoneCountryCode: d.telefone.primaryPhoneCountryCode || 'BR',\n    additionalPhones: []\n  };\n}\nif (d.jobTitle)          payload.jobTitle = d.jobTitle;\nif (d.dataDeNascimento)  payload.dataDeNascimento = d.dataDeNascimento;\nif (d.cnhNumero)         payload.cnhNumero = d.cnhNumero;\nif (d.possuiCnh != null) payload.possuiCnh = d.possuiCnh;\nif (d.rg)                payload.rg = d.rg;\nif (d.rgOrgaoExpedidor)  payload.rgOrgaoExpedidor = d.rgOrgaoExpedidor;\nif (d.observacao)        payload.observacao = d.observacao;\nif (d.indicadoPor)       payload.indicadoPor = d.indicadoPor;\nif (d.comoConheceu)      payload.comoConheceu = d.comoConheceu;\nif (d.etapa)             payload.etapa = d.etapa;\nif (d.temperatura)       payload.temperatura = d.temperatura;\nif (d.origem)            payload.origem = d.origem;\nif (d.endereco?.addressStreet1) {\n  payload.endereco = { addressStreet1: d.endereco.addressStreet1 };\n}\n\nreturn [{ json: { person_id: d.person_id, payload } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        544
+      ],
+      "id": "3a175576-55b1-45a0-bb6d-ac5e5e80830e",
+      "name": "Extrair JSON"
+    },
+    {
+      "parameters": {
+        "url": "=https://twenty.example.com/rest/people?filter=phones.primaryPhoneNumber[eq]: {{ $('Simulacao IA 1').item.json.phone_number }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer SEU_TWENTY_API_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.payload }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        896,
+        544
+      ],
+      "id": "50e62bb6-cd26-4ed8-b92d-507772162321",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e9b82c35-fba6-4a5a-a035-4f92438b035c",
+              "leftValue": "={{ $('HTTP Request1').first().json.data.people?.length ?? $('HTTP Request1').first().json.data.person?.id ? 1 : 0 }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        -208
+      ],
+      "id": "4fa109e3-dcf6-49d4-b85b-947a939920f8",
+      "name": "Decisor"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://twenty.example.com/rest/people/{{ $json.data.person.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer  SEU_TWENTY_API_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $('Extrair JSON').item.json.payload }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1344,
+        -16
+      ],
+      "id": "99af75ce-1d2b-4237-89d2-30dfaf0153fc",
+      "name": "Update Person"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://twenty.example.com/rest/people",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $('Extrair JSON').item.json.payload }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1344,
+        176
+      ],
+      "id": "7d2b369d-5ad7-4e86-ae98-b2e097181fa9",
+      "name": "Create Person",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "TwentyHeaderToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3128d9c3-a5f1-4e7c-abcd-d21491d3dbae",
+              "name": "output",
+              "value": "=resposta ia",
+              "type": "string"
+            },
+            {
+              "id": "f9dc80b8-065c-461c-9b0a-be19959e393a",
+              "name": "conversa_id",
+              "value": "={{ $json.conversa_id }}",
+              "type": "string"
+            },
+            {
+              "id": "f498a75a-f1cb-4d32-b8c5-cff258019ef3",
+              "name": "historico",
+              "value": "={{ $json.historico }}",
+              "type": "string"
+            },
+            {
+              "id": "58aeb2d8-5b80-4526-a6ac-10e16890bc37",
+              "name": "phone_number",
+              "value": "={{ $json.phone_number }}",
+              "type": "string"
+            },
+            {
+              "id": "899c0035-d6ae-443b-a771-99694e20582f",
+              "name": "text",
+              "value": "={\n  \"name\": {\n    \"firstName\": \"eduardo\",\n    \"lastName\": \"Silva\"\n  },\n  \"telefone\": {\n    \"primaryPhoneNumber\": \"62999999999\",\n    \"primaryPhoneCallingCode\": \"+55\",\n    \"primaryPhoneCountryCode\": \"BR\"\n  },\n  \"jobTitle\": \"111.111.789-00\",\n  \"dataDeNascimento\": \"10/03/1990\",\n  \"cnhNumero\": \"11111111\",\n  \"possuiCnh\": true,\n  \"rg\": \"1111111\",\n  \"rgOrgaoExpedidor\": \"SSP\",\n  \"observacao\": \"Cliente indicado\",\n  \"indicadoPor\": \"Maria\",\n  \"comoConheceu\": \"INDICACAO\",\n  \"etapa\": \"NOVO_LEAD\",\n  \"temperatura\": \"FRIO\",\n  \"origem\": \"WHATSAPP\",\n  \"endereco\": {\n    \"addressStreet1\": \"lorenzete\"\n  }\n}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        544
+      ],
+      "id": "8520cb23-728f-40a3-a510-d75c9117e09a",
+      "name": "segunda ia"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "buscar_veiculo",
+                    "rightValue": "={{ $json.key }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "0a4418fd-1f67-4138-ab02-7010db865dfa"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "buscar_veiculo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "5191f32b-d5b8-465e-bd62-eed442a7b812",
+                    "leftValue": "agendar_visita",
+                    "rightValue": "={{ $json.key }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "agendar_visita"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "bbdf356d-7ac2-4347-b8ff-af3e62c8b1d1",
+                    "leftValue": "enviar_endereco",
+                    "rightValue": "={{ $json.key }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "enviar_endereco"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "149026b0-2453-4822-bfdf-efcb418420f4",
+                    "leftValue": "falar_humano",
+                    "rightValue": "={{ $json.key }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "falar_humano"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "4a872d1a-2e2f-48ec-8c0e-75b14e5928e3",
+                    "leftValue": "={{ $json.key }}",
+                    "rightValue": "=null",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "null"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "42ccedd5-ed76-47c8-9d89-ab7a729d49f3",
+                    "leftValue": "={{ $json.key }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "empty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "null"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        -112
+      ],
+      "id": "d86cac0d-2881-4d50-b754-d5d45e4575f3",
+      "name": "Roteador"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6189e89f-ef7b-4bf7-b51c-31cd1f41718d",
+              "name": "text",
+              "value": "o link fixo do Google Maps da loja",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        176
+      ],
+      "id": "db79acc7-d9d5-4db7-a5d9-6c6ca3e5a9a2",
+      "name": "Montar Endereco"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        672,
+        320
+      ],
+      "id": "69e17469-927b-4715-83ef-4d7a971873a8",
+      "name": "FalarHumano"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bb5e40c9-fb60-4686-b3d4-1cc226df56db",
+              "name": "payload",
+              "value": "{   \"name\": { \"firstName\": \"João\", \"lastName\": \"Silva\" },   \"phones\": {     \"primaryPhoneNumber\": \"62999999999\",     \"primaryPhoneCallingCode\": \"+55\",     \"primaryPhoneCountryCode\": \"BR\",     \"additionalPhones\": []   },   \"emails\": { \"primaryEmail\": \"joao@email.com\", \"additionalEmails\": [] },   \"jobTitle\": \"123.456.789-00\",   \"dataDeNascimento\": \"10/03/1990\",   \"cnhNumero\": \"12345678\",   \"possuiCnh\": true,   \"endereco\": { \"addressStreet1\": \"Rua das Flores 123 Anápolis GO\" } }",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        -208
+      ],
+      "id": "5250ae09-d64f-487b-b1ac-84a7e52bf016",
+      "name": "IA Cadastro (sim)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c2d4510c-e2a5-4d48-85d6-7d9f58774eb5",
+              "name": "query",
+              "value": "=filter=name[like]:Gol",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        -400
+      ],
+      "id": "4ee1af03-0cff-450e-971a-d1b453e064f6",
+      "name": "IA Carro (sim)"
+    },
+    {
+      "parameters": {
+        "url": "=https://twenty.example.com/rest/veiculos?{{ $json.query }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer SEU_TWENTY_API_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.payload }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        896,
+        -400
+      ],
+      "id": "46dbff27-d105-4750-9fa5-453f7015d1da",
+      "name": "GET Carros"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1283fae-b7d3-4510-a820-33838344d8d1",
+              "name": "text",
+              "value": "Achei aqui um Gol 2020 por R$ 45.000, tá em ótimo estado! Quer vir dar uma olhada?",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        -400
+      ],
+      "id": "83906b95-8adc-4ab6-8d59-1117464fa0e4",
+      "name": "IA Mensagem (sim)"
+    },
+    {
+      "parameters": {
+        "url": "=https://twenty.example.com/rest/people?filter=phones.primaryPhoneNumber[eq]:{{ $('Simulacao IA 1').item.json.phone_number }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer SEU_TWENTY_API_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.payload }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        896,
+        -208
+      ],
+      "id": "6e46b9fe-4c93-4bdc-885b-a6096eb109ff",
+      "name": "GET Pessoa"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Simulacao IA 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simulacao IA 1": {
+      "main": [
+        [
+          {
+            "node": "Roteador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem key?": {
+      "main": [
+        [
+          {
+            "node": "Limpar key",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Limpar key": {
+      "main": [
+        [
+          {
+            "node": "segunda ia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA Extratora": {
+      "main": [
+        []
+      ]
+    },
+    "Extrair JSON": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        []
+      ]
+    },
+    "Decisor": {
+      "main": [
+        [
+          {
+            "node": "Update Person",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "segunda ia": {
+      "main": [
+        [
+          {
+            "node": "Extrair JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Roteador": {
+      "main": [
+        [
+          {
+            "node": "IA Carro (sim)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IA Cadastro (sim)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Montar Endereco",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FalarHumano",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        []
+      ]
+    },
+    "Montar Endereco": {
+      "main": [
+        []
+      ]
+    },
+    "IA Cadastro (sim)": {
+      "main": [
+        [
+          {
+            "node": "GET Pessoa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA Carro (sim)": {
+      "main": [
+        [
+          {
+            "node": "GET Carros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Carros": {
+      "main": [
+        [
+          {
+            "node": "IA Mensagem (sim)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA Mensagem (sim)": {
+      "main": [
+        []
+      ]
+    },
+    "GET Pessoa": {
+      "main": [
+        [
+          {
+            "node": "Decisor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

@@ -1,0 +1,647 @@
+{
+  "name": "2.4 [JANELA] Reacende Janela 23h",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $json.conversation_id }}/labels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -6432,
+        2112
+      ],
+      "id": "3d84870c-76d0-4e63-8231-204e7a485a55",
+      "name": "Get Labels1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1a7b4ef7-4708-4299-ab4c-ace1df1867e5",
+              "leftValue": "={{ '|' + ($json.payload || []).join('|') + '|' }}",
+              "rightValue": "|standby|",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -6208,
+        2112
+      ],
+      "id": "18a9be82-e5e8-4d9b-8c93-f7e555ca4a43",
+      "name": "Nao esta em Standby?1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -5984,
+        2128
+      ],
+      "id": "ebae00ce-bd01-4769-9573-c340d715051a",
+      "name": "Em Standby1"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -7776,
+        2224
+      ],
+      "id": "0a757b4c-b461-407e-a199-6ca870a896b3",
+      "name": "A cada 30 min"
+    },
+    {
+      "parameters": {
+        "url": "https://chat.example.com/api/v1/accounts/1/conversations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "status",
+              "value": "open"
+            },
+            {
+              "name": "assignee_type",
+              "value": "all"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ ($response.body.data.payload || []).length === 0 }}",
+              "requestInterval": 300
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -7552,
+        2224
+      ],
+      "id": "5d88dfb1-e903-4e94-b0bf-17ed61df7b93",
+      "name": "Get Open Conversations",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data.payload",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -7328,
+        2224
+      ],
+      "id": "0dadd58e-7af0-444f-8e57-46297a19ef5f",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $json.id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -7104,
+        2224
+      ],
+      "id": "11abfd1a-7d31-40b2-bcce-6e8e46071b04",
+      "name": "Get Messages",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map((item, i) => {\n  const msgs = item.json.payload || [];\n  const inbound = msgs.filter(m => m.message_type === 0).sort((a, b) => b.created_at - a.created_at);\n  const ultima = inbound[0];\n  const horas = ultima ? (Date.now() / 1000 - ultima.created_at) / 3600 : 999;\n  const pm = msgs.find(m => m.sender && m.sender.phone_number);\n  const phone = (pm ? pm.sender.phone_number : '').replace('+', '');\n  const conversation_id = msgs[0] ? msgs[0].conversation_id : null;\n  return { json: { conversation_id, phone, horas }, pairedItem: { item: i } };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6880,
+        2224
+      ],
+      "id": "16b25feb-cf77-411a-8272-5c8148441ff1",
+      "name": "Compute Window"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c1000000-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.horas }}",
+              "rightValue": 23,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "c1000000-0000-4000-8000-000000000002",
+              "leftValue": "={{ $json.horas }}",
+              "rightValue": 23.9,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            },
+            {
+              "id": "c1000000-0000-4000-8000-000000000003",
+              "leftValue": "={{ $json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -6656,
+        2224
+      ],
+      "id": "0fa408e8-bbdc-4d32-a10b-4fb88fe27a72",
+      "name": "Faixa 23h?"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "ja_enviou",
+        "key": "=reengaje:{{ $('Compute Window').item.json.conversation_id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -5984,
+        1936
+      ],
+      "id": "d682078a-933c-4a06-a148-31355e4adf27",
+      "name": "Redis GET",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c1000000-0000-4000-8000-000000000004",
+              "leftValue": "={{ $json.ja_enviou }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -5760,
+        1936
+      ],
+      "id": "5946af60-4c40-48b6-b1e4-2278974ed1cc",
+      "name": "Ainda nao enviou?"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -5536,
+        1840
+      ],
+      "id": "7f0b5aff-4692-42ed-8520-68cd50335147",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "=reengaje:{{ $('Compute Window').item.json.conversation_id }}",
+        "value": "1",
+        "expire": true,
+        "ttl": 180000
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -5312,
+        1936
+      ],
+      "id": "785fed10-2c20-4410-9aaf-0cdbfc0fd0a8",
+      "name": "Redis SET",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "SEU_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $('Compute Window').item.json.phone }}",
+        "textBody": "Estamos aguardando sua resposta para seguirmos com seu atendimento! 😊",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        -5088,
+        1936
+      ],
+      "id": "9af55966-5124-4570-9fd8-728a9a77cdcb",
+      "name": "Send WhatsApp",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Compute Window').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "content",
+              "value": "Estamos aguardando sua resposta para seguirmos com seu atendimento! 😊"
+            },
+            {
+              "name": "message_type",
+              "value": "outgoing"
+            },
+            {
+              "name": "private",
+              "value": "false"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -4864,
+        1936
+      ],
+      "id": "8564d7e2-20b0-4be3-9b3d-bbea20268930",
+      "name": "Registra no Chatwoot",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 6
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -4640,
+        2016
+      ],
+      "id": "e5f863e7-b370-4e72-a8fc-6975d50e8c7a",
+      "name": "Wait"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -6432,
+        2304
+      ],
+      "id": "7a256dee-08d8-4bca-9559-20c73bc600f4",
+      "name": "Fora da faixa"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -5536,
+        2032
+      ],
+      "id": "ae410733-1d32-4778-99c4-1d155a247c92",
+      "name": "Ja enviou"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -5312,
+        1744
+      ],
+      "id": "cef9ec51-d6cd-4922-8d46-144818eb335a",
+      "name": "Fim"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get Labels1": {
+      "main": [
+        [
+          {
+            "node": "Nao esta em Standby?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nao esta em Standby?1": {
+      "main": [
+        [
+          {
+            "node": "Redis GET",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Em Standby1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A cada 30 min": {
+      "main": [
+        [
+          {
+            "node": "Get Open Conversations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Open Conversations": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Get Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Messages": {
+      "main": [
+        [
+          {
+            "node": "Compute Window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Window": {
+      "main": [
+        [
+          {
+            "node": "Faixa 23h?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Faixa 23h?": {
+      "main": [
+        [
+          {
+            "node": "Get Labels1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fora da faixa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis GET": {
+      "main": [
+        [
+          {
+            "node": "Ainda nao enviou?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ainda nao enviou?": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ja enviou",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Fim",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Redis SET",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis SET": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Registra no Chatwoot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registra no Chatwoot": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {},
+  "tags": []
+}

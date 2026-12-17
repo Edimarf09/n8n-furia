@@ -1,0 +1,3238 @@
+{
+  "name": "Nodes Avulsos",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('extrairDados').item.json.conversa_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"content\": \"{{ $json.output }}\",\n  \"message_type\": \"outgoing\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        0,
+        448
+      ],
+      "id": "b7362735-69b6-41c9-992f-1444bfd4351a",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        64,
+        1440
+      ],
+      "id": "45bb87e9-226b-4273-bb55-0bf795cc3d1b",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Você é um assistente útil.\n\nUsuário:\n{{ $json.messagem_cliente }}\n\nResposta:",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {
+          "batchSize": 1,
+          "delayBetweenBatches": 7000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        0,
+        1216
+      ],
+      "id": "2f7c5047-1155-41a3-a00e-c7f778b05492",
+      "name": "Basic LLM Chain",
+      "alwaysOutputData": false,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.conversation_id.toString() }}",
+        "sessionTTL": 300,
+        "contextWindowLength": 1
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
+      "typeVersion": 1.5,
+      "position": [
+        128,
+        896
+      ],
+      "id": "f43c7f30-5921-494d-ad8c-e8caadd7f757",
+      "name": "Redis Chat Memory",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        896
+      ],
+      "id": "b0de9c7c-09fc-4a5e-9fe4-f0a81f8708ce",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.client_message }}",
+        "options": {
+          "systemMessage": "responda somente com 2 palavras"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        0,
+        672
+      ],
+      "id": "1e1798c2-3fd1-49b7-ac5b-ad8c17dcb8d0",
+      "name": "Agente de Conversa"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "31224f07-79d7-49fd-b36c-b6c69eb32c7f",
+              "name": "output",
+              "value": "={{ $json.candidates[0].content.parts[0].text }}",
+              "type": "string"
+            },
+            {
+              "id": "34a95fc7-33ef-4531-b8a7-700ebae28d53",
+              "name": "conversation_id",
+              "value": "={{ $('Workflow Trigger').item.json.conversation_id }}",
+              "type": "number"
+            },
+            {
+              "id": "0b340d5c-6c43-4a05-adcf-d65447d80df2",
+              "name": "client_name",
+              "value": "={{ $('Workflow Trigger').item.json.client_name }}",
+              "type": "string"
+            },
+            {
+              "id": "416ba94e-5eab-44ee-b639-0d4eb8641de9",
+              "name": "client_phone_number",
+              "value": "={{ $('Workflow Trigger').item.json.client_phone_number }}",
+              "type": "string"
+            },
+            {
+              "id": "78f5e963-9409-48fa-8707-cde6cdb14900",
+              "name": "message_type",
+              "value": "={{ $('Workflow Trigger').item.json.message_type }}",
+              "type": "number"
+            },
+            {
+              "id": "0b8e4d07-60ca-436b-b06c-0b326a7aff5d",
+              "name": "private",
+              "value": "={{ $('Workflow Trigger').item.json.private }}",
+              "type": "boolean"
+            },
+            {
+              "id": "a2e03b53-1023-4cce-af6d-7d4131b50e0d",
+              "name": "sender_type",
+              "value": "={{ $('Workflow Trigger').item.json.sender_type }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        224
+      ],
+      "id": "ce73de25-9477-468e-bb49-b1fb4822b8fc",
+      "name": "Format IA Response"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9135edc9-8d9e-48bf-b4f9-7f7bfc81b8ed",
+              "name": "output",
+              "value": "=={{ $('Route Match Action').isExecuted && $('Route Match Action').first().json.acao === 'prefiltro_hit' ? $('Route Match Action').first().json.resposta_fixa : $('Evaluate Cache Status').isExecuted && $('Evaluate Cache Status').first().json.acao === 'cache_hit' ? $('Evaluate Cache Status').first().json.resposta : $('Salvar resposta da IA').isExecuted ? $('Format IA Response').first().json.output : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "b0fba0da-db10-4478-a6c8-df4a06a8e5fb",
+              "name": "conversation_id",
+              "value": "={{ $('Workflow Trigger').item.json.conversation_id }}",
+              "type": "number"
+            },
+            {
+              "id": "225ddf1a-e08b-45a3-a4e2-4b35d927734c",
+              "name": "client_name",
+              "value": "={{ $('Workflow Trigger').item.json.client_name }}",
+              "type": "string"
+            },
+            {
+              "id": "9fd98084-9981-43f2-bdda-1a6178f63a73",
+              "name": "client_phone_number",
+              "value": "={{ $('Workflow Trigger').item.json.client_phone_number }}",
+              "type": "string"
+            },
+            {
+              "id": "f9e9b427-bab2-417a-9876-adaaadbb93fa",
+              "name": "message_type",
+              "value": "={{ $('Workflow Trigger').item.json.message_type }}",
+              "type": "number"
+            },
+            {
+              "id": "2103beb9-518e-4e3a-b51a-e6045df741d5",
+              "name": "private",
+              "value": "={{ $('Workflow Trigger').item.json.private }}",
+              "type": "boolean"
+            },
+            {
+              "id": "d9bdee96-3cf2-44da-a206-9c756c20481d",
+              "name": "sender_type",
+              "value": "={{ $('Workflow Trigger').item.json.sender_type }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        48
+      ],
+      "id": "563d3dd1-5df7-436c-b708-0910adf3cecb",
+      "name": "GET Correct Fields",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "# IA",
+        "height": 1664,
+        "width": 624,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -64,
+        -32
+      ],
+      "typeVersion": 1,
+      "id": "9582dc8c-600f-4e1f-9468-61181c2a0842",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bot_teste",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        320,
+        32
+      ],
+      "id": "17026257-073f-4945-8196-92ead9b26a6b",
+      "name": "Webhook",
+      "disabled": true
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        320,
+        256
+      ],
+      "id": "81967c8f-a300-4a98-97f7-7799d8b632f3",
+      "name": "No Operation, do nothing1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "url": "=https://twenty.example.com/rest/people?filter=phones.primaryPhoneNumber[like]:%11999999999%",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        320,
+        496
+      ],
+      "id": "573a5ea4-ba22-4ad1-9655-6bd0eeae76d5",
+      "name": "Busca Client Twenty",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "TwentyHeaderToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# Update em todas as peoples",
+        "height": 512,
+        "width": 3936
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        720,
+        -32
+      ],
+      "typeVersion": 1,
+      "id": "e452b168-fc5e-484d-8f60-61b1dbf0ea93",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        2272,
+        64
+      ],
+      "id": "cbee4894-9d27-466e-b7f0-28921061a67e",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://twenty.example.com/rest/people?limit=60&order_by=createdAt[AscNullsLast]",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "filter",
+                    "value": "=createdAt[gt]:{{ ($response?.body?.data?.people?.slice(-1)[0]?.createdAt) || '1900-01-01T00:00:00.000Z' }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ ($response?.body?.data?.people?.length || 0) < 60 }}",
+              "limitPagesFetched": true,
+              "maxRequests": 50
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2528,
+        64
+      ],
+      "id": "0d088902-5d21-454a-8a76-c9f96dce22a1",
+      "name": "GET People Paginated",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "TwentyHeaderToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pode vir como múltiplos items (1 por página) ou agrupado — trata ambos\nconst items = $input.all();\nconst allPeople = [];\n\nfor (const item of items) {\n  const peopleArray = item.json?.data?.people || [];\n  allPeople.push(...peopleArray);\n}\n\nconst results = allPeople.map(p => {\n  const callingCode = String(p.phones?.primaryPhoneCallingCode || '+55').replace(/\\D/g, '');\n  const number = String(p.phones?.primaryPhoneNumber || '').replace(/\\D/g, '');\n  \n  if (!number) {\n    return { json: { id: p.id, skip: true, motivo: 'sem telefone' } };\n  }\n  \n  return { json: { \n    id: p.id, \n    systemId: `+${callingCode}${number}`,\n    nome: `${p.name?.firstName || ''} ${p.name?.lastName || ''}`.trim(),\n    skip: false \n  }};\n});\n\nconsole.log(`Total: ${results.length} | Sem telefone: ${results.filter(r => r.json.skip).length}`);\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        288
+      ],
+      "id": "5c11cb51-e774-469d-a0e7-07fa66a7b854",
+      "name": "Extrair e montar systemId JS"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c6c7c9f6-8e0e-4410-8ce3-15218df8937c",
+              "leftValue": "={{ $json.skip }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1280,
+        304
+      ],
+      "id": "c0532fd7-e9ad-464c-86ca-4198e20efb3b",
+      "name": "Tem telefone"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1456,
+        320
+      ],
+      "id": "ffda0673-1262-41fe-8938-0d42e98f574a",
+      "name": "No Operation"
+    },
+    {
+      "parameters": {
+        "batchSize": 5,
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1584,
+        -16
+      ],
+      "id": "0e03aae5-73cc-4e55-82ff-fdb4f8e053f7",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://twenty.example.com/rest/people/{{ $json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"systemid\": \"{{ $json.systemID }}\"\n}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2048,
+        128
+      ],
+      "id": "48fe1dc6-2dcc-4ddb-9894-442e830258b4",
+      "name": "HTTP Request1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "TwentyHeaderToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { \n  status: 'concluído',\n  mensagem: 'Backfill rodou. Cheque as execuções dos PATCHs pra ver erros.'\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2032,
+        0
+      ],
+      "id": "a7cc5fe9-2b1b-4df4-b903-18bc25721639",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "amount": 4
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1824,
+        80
+      ],
+      "id": "47a72610-c2a0-4d33-8834-be98455ed845",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst allPeople = [];\n\nfor (const item of items) {\n  const peopleArray = item.json?.data?.people || [];\n  allPeople.push(...peopleArray);\n}\n\nconst results = allPeople.map(p => {\n  const phones = p.phones || {};\n  const callingCodeRaw = String(phones.primaryPhoneCallingCode || '+55');\n  const callingCode = callingCodeRaw.replace(/\\D/g, '');\n  const numberRaw = String(phones.primaryPhoneNumber || '').replace(/\\D/g, '');\n  \n  // Sem telefone → pula\n  if (!numberRaw) {\n    return { json: { id: p.id, skip: true, motivo: 'sem telefone' } };\n  }\n  \n  // Já tem 11 dígitos (DDD + 9 + 8) → só recalcula systemID se faltar\n  if (numberRaw.length === 11) {\n    const systemIDEsperado = `+${callingCode}${numberRaw}`;\n    if (p.systemID === systemIDEsperado) {\n      return { json: { id: p.id, skip: true, motivo: 'já está correto' } };\n    }\n    return { json: {\n      id: p.id,\n      skip: false,\n      motivo: 'só atualiza systemID',\n      novoNumero: numberRaw,\n      callingCodeFormatado: callingCodeRaw,\n      systemID: systemIDEsperado\n    }};\n  }\n  \n  // 10 dígitos → analisa se é fixo ou celular antigo\n  if (numberRaw.length === 10) {\n    const ddd = numberRaw.substring(0, 2);\n    const primeiroDigito = numberRaw[2];\n    \n    if (['2','3','4','5'].includes(primeiroDigito)) {\n      // Fixo, não mexe no número, mas atualiza systemID\n      const systemIDEsperado = `+${callingCode}${numberRaw}`;\n      if (p.systemID === systemIDEsperado) {\n        return { json: { id: p.id, skip: true, motivo: 'fixo correto' } };\n      }\n      return { json: {\n        id: p.id,\n        skip: false,\n        motivo: 'fixo, só atualiza systemID',\n        novoNumero: numberRaw,\n        callingCodeFormatado: callingCodeRaw,\n        systemID: systemIDEsperado\n      }};\n    }\n    \n    if (['6','7','8','9'].includes(primeiroDigito)) {\n      // Celular antigo → adiciona 9\n      const novoNumero = ddd + '9' + numberRaw.substring(2);\n      const systemIDEsperado = `+${callingCode}${novoNumero}`;\n      return { json: {\n        id: p.id,\n        skip: false,\n        motivo: 'adicionar 9º dígito',\n        numeroAntigo: numberRaw,\n        novoNumero,\n        callingCodeFormatado: callingCodeRaw,\n        systemID: systemIDEsperado\n      }};\n    }\n  }\n  \n  return { json: { id: p.id, skip: true, motivo: `tamanho estranho: ${numberRaw.length} dígitos` } };\n});\n\nconst precisaAtualizar = results.filter(r => !r.json.skip).length;\nconst adicionarNono = results.filter(r => r.json.motivo === 'adicionar 9º dígito').length;\nconsole.log(`Total: ${results.length} | Precisa atualizar: ${precisaAtualizar} | Adiciona 9º: ${adicionarNono}`);\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        992,
+        288
+      ],
+      "id": "1cfb8a97-7be1-456b-ab5b-7b9b5159f3be",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "content": "# Chatwoot",
+        "height": 304,
+        "width": 304,
+        "color": "#065265"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        704,
+        560
+      ],
+      "typeVersion": 1,
+      "id": "43c75347-e661-44fb-b0c8-bf5cf7b89262",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "url": "https://chat.example.com/api/v1/accounts/1/agents",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        768,
+        688
+      ],
+      "id": "bd9f16af-1527-470c-bcca-9ccac77e26c6",
+      "name": "Pegar ID Agent",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const people = $json.data.people || [];\n\nreturn people\n  .filter(p => {\n    const systemid = String(p.systemid ?? '').trim();\n    return systemid === '';\n  })\n  .map(p => ({\n    json: {\n      id: p.id,\n      systemid: `+55${String(\n        p.phones?.primaryPhoneNumber ?? ''\n      ).replace(/\\D/g, '')}`\n    }\n  }))\n  .filter(item => item.json.systemid !== '+55');"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        80
+      ],
+      "id": "4a14fa7d-eadd-41ea-ac95-b7a67b6903f0",
+      "name": "systemid verificacao"
+    },
+    {
+      "parameters": {
+        "url": "https://twenty.example.com/rest/people/573f6548-1c99-441e-9ac2-e3317756f48c",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        800,
+        112
+      ],
+      "id": "0994fa03-df26-4445-b668-97be12544593",
+      "name": "HTTP Request2",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "TwentyHeaderToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst people = [];\n\nfor (const item of items) {\n  const currentPeople = item.json?.data?.people || [];\n  people.push(...currentPeople);\n}\n\nconst peopleFiltrados = people.filter(p => {\n  const numero = String(\n    p.phones?.primaryPhoneNumber ?? ''\n  ).trim();\n\n  return numero !== '';\n});\n\nreturn [{\n  json: {\n    data: {\n      people: peopleFiltrados\n    },\n    stats: {\n      paginasRecebidas: items.length,\n      totalOriginal: people.length,\n      totalComTelefone: peopleFiltrados.length,\n      removidosSemTelefone: people.length - peopleFiltrados.length\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2848,
+        64
+      ],
+      "id": "880e0aa7-3e19-4f9a-a5c8-f6f2fbb10c64",
+      "name": "Remover quem nao tem telefone"
+    },
+    {
+      "parameters": {
+        "jsCode": "const people = $json.data.people || [];\n\nconst contador = {};\n\n// Conta ocorrências\nfor (const p of people) {\n  const numero = String(\n    p.phones?.primaryPhoneNumber ?? ''\n  ).replace(/\\D/g, '');\n\n  contador[numero] = (contador[numero] || 0) + 1;\n}\n\nconst peopleNormais = [];\nconst peopleDuplicados = [];\n\nfor (const p of people) {\n\n  const numero = String(\n    p.phones?.primaryPhoneNumber ?? ''\n  ).replace(/\\D/g, '');\n\n  if (contador[numero] > 1) {\n    peopleDuplicados.push(p);\n  } else {\n    peopleNormais.push(p);\n  }\n}\n\nreturn [{\n  json: {\n    data: {\n      people: peopleNormais,\n      duplicados: peopleDuplicados\n    },\n    stats: {\n      totalRecebido: people.length,\n      totalNormais: peopleNormais.length,\n      totalDuplicados: peopleDuplicados.length,\n      telefonesDuplicadosUnicos: Object.values(contador)\n        .filter(v => v > 1)\n        .length\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        64
+      ],
+      "id": "d46ea3fb-94bb-416a-810a-b8a3be5fd4c4",
+      "name": "Duplicatas de numeros"
+    },
+    {
+      "parameters": {
+        "jsCode": "const people = $json.data.people || [];\nconst duplicados = $json.data.duplicados || [];\n\nlet corrigidos = 0;\n\nfor (const p of people) {\n\n  let numero = String(\n    p.phones?.primaryPhoneNumber ?? ''\n  ).replace(/\\D/g, '');\n\n  const original = numero;\n\n  if (numero.length === 10) {\n\n    const ddd = numero.substring(0, 2);\n    const primeiro = numero[2];\n\n    // Celular antigo\n    if (['6','7','8','9'].includes(primeiro)) {\n      numero = ddd + '9' + numero.substring(2);\n    }\n  }\n\n  if (numero !== original) {\n    corrigidos++;\n  }\n\n  p.telefoneCorrigido = numero;\n}\n\nreturn [{\n  json: {\n    data: {\n      people,\n      duplicados\n    },\n    stats: {\n      totalRecebido: people.length,\n      numerosCorrigidos: corrigidos,\n      numerosJaCorretos: people.length - corrigidos\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3328,
+        64
+      ],
+      "id": "c10393df-92c7-405e-983d-cb6a479bc954",
+      "name": "nono digito"
+    },
+    {
+      "parameters": {
+        "jsCode": "const people = $json.data.people || [];\nconst duplicados = $json.data.duplicados || [];\n\nconst atualizar = [];\n\nlet semSystemid = 0;\nlet systemidCorreto = 0;\nlet systemidIncorreto = 0;\n\nfor (const p of people) {\n\n  const telefone = p.telefoneCorrigido;\n\n  const esperado = `55${telefone}`;\n\n  const atual = String(\n    p.systemid ?? ''\n  ).trim();\n\n  // não existe\n  if (!atual) {\n\n    semSystemid++;\n\n    atualizar.push({\n      id: p.id,\n      telefone,\n      systemidAtual: atual,\n      systemidNovo: esperado,\n      motivo: 'criar'\n    });\n\n    continue;\n  }\n\n  // existe e está correto\n  if (atual === esperado) {\n    systemidCorreto++;\n    continue;\n  }\n\n  // existe mas está errado\n  systemidIncorreto++;\n\n  atualizar.push({\n    id: p.id,\n    telefone,\n    systemidAtual: atual,\n    systemidNovo: esperado,\n    motivo: 'corrigir'\n  });\n}\n\nreturn [{\n  json: {\n    data: {\n      atualizar,\n      duplicados\n    },\n    stats: {\n      totalRecebido: people.length,\n      semSystemid,\n      systemidCorreto,\n      systemidIncorreto,\n      totalAtualizar: atualizar.length\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3536,
+        64
+      ],
+      "id": "32fcae8d-6b6e-4efa-acaf-ee02de2a9348",
+      "name": "systemid"
+    },
+    {
+      "parameters": {
+        "jsCode": "const atualizar = $json.data.atualizar || [];\n\nreturn atualizar.map(item => {\n  const tel = item.telefone; // Ex: 62999999999\n  \n  return {\n    json: {\n      id: item.id,\n      systemid: item.systemidNovo,\n      // Estrutura completa para o Twenty\n      phoneData: {\n        primaryPhoneCountryCode: \"BR\",\n        primaryPhoneCallingCode: \"55\",\n        primaryPhoneNumber: tel\n      },\n      motivo: item.motivo\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3744,
+        64
+      ],
+      "id": "43dde56d-8862-477f-a91e-7897003f7a25",
+      "name": "pegar pra atualizar"
+    },
+    {
+      "parameters": {
+        "batchSize": 5,
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3984,
+        64
+      ],
+      "id": "6b665e19-d726-4d62-b80f-19612c7b2444",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://twenty.example.com/rest/people/{{ $json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"systemid\": \"{{ $json.systemid }}\",\n  \"phones\": {\n    \"primaryPhoneCountryCode\": \"{{ $json.phoneData.primaryPhoneCountryCode }}\",\n    \"primaryPhoneCallingCode\": \"{{ $json.phoneData.primaryPhoneCallingCode }}\",\n    \"primaryPhoneNumber\": \"{{ $json.phoneData.primaryPhoneNumber }}\"\n  }\n}\n",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4448,
+        208
+      ],
+      "id": "3a7777ad-8100-4758-aabb-f9722789dd9d",
+      "name": "HTTP Request3",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "TwentyHeaderToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { \n  status: 'concluído',\n  mensagem: 'Backfill rodou. Cheque as execuções dos PATCHs pra ver erros.'\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4432,
+        80
+      ],
+      "id": "2580c325-707f-4f34-a417-17b2baf0b735",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "amount": 4
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4224,
+        160
+      ],
+      "id": "8d898668-ca59-4cf3-92af-c990856d7fbf",
+      "name": "Wait1"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": "respostas_padrao",
+        "options": {
+          "columnNames": {
+            "values": {
+              "contentColumnName": "content"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.3,
+      "position": [
+        976,
+        1072
+      ],
+      "id": "949f9800-1618-450a-b581-e9d5e8a477d5",
+      "name": "Postgres PGVector Store",
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        896,
+        1248
+      ],
+      "id": "9e82dd59-cfb2-4883-8973-05d04494700e",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.content }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        1280
+      ],
+      "id": "681ba7e8-f3e7-405a-8ab9-ba0a07e955c4",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE respostas_padrao \nSET metadata = jsonb_build_object('resposta', '{{ $json.resposta }}')\nWHERE content = '{{ $json.content }}';",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1328,
+        1072
+      ],
+      "id": "249691d9-25ab-4e5e-9364-c490073b1be4",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {json: {content: 'oi', resposta: 'Oi! Tudo bem?'}},\n  {json: {content: 'olá', resposta: 'Olá! Tudo bem?'}},\n  {json: {content: 'eae', resposta: 'Eae! Tudo bom?'}},\n  {json: {content: 'e aí', resposta: 'E aí! Tudo bom?'}},\n  {json: {content: 'opa', resposta: 'Opa! Tudo jóia?'}},\n  {json: {content: 'aoba', resposta: 'Aoba! Tudo jóia?'}},\n  {json: {content: 'boa', resposta: 'Boa!'}},\n  {json: {content: 'bão', resposta: 'Bão! E você?'}},\n  {json: {content: 'salve', resposta: 'Salve!'}},\n  {json: {content: 'fala', resposta: 'Fala!'}},\n  {json: {content: 'bom dia', resposta: 'Bom dia! Como posso ajudar?'}},\n  {json: {content: 'boa tarde', resposta: 'Boa tarde! Como posso ajudar?'}},\n  {json: {content: 'boa noite', resposta: 'Boa noite! Como posso ajudar?'}},\n  {json: {content: 'tudo bem', resposta: 'Tudo bem sim! E você?'}},\n  {json: {content: 'hey', resposta: 'Hey!'}},\n  {json: {content: 'hi', resposta: 'Hi!'}},\n  {json: {content: 'hello', resposta: 'Hello!'}}\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        1072
+      ],
+      "id": "310f86b4-4ee1-4fe2-9ecb-b2d602dc093e",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "content": "# Postgres",
+        "height": 544,
+        "width": 848,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        704,
+        944
+      ],
+      "typeVersion": 1,
+      "id": "1b34af49-5232-48a8-b93d-8f0998887dc0",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "# Envio Chatwoot",
+        "height": 1040,
+        "width": 2944,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -3248,
+        -64
+      ],
+      "typeVersion": 1,
+      "id": "c5cf56e1-74ad-4e5a-a43e-ea2d500c0ae0",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "jsCode": "const attachments = $('Edit Fields').item.json.attachments || [];\nconst phone = $('Edit Fields').item.json.client_phone_number;\nconst caption = $('Edit Fields').item.json.mensagem || '';\n\nreturn attachments.map((attachment, index) => {\n  const fileType = attachment.file_type === 'file' ? 'document' : attachment.file_type;\n\n  const mediaObj = { link: attachment.data_url };\n  // caption só na primeira mídia, pra não duplicar o texto\n  if (caption && index === 0) mediaObj.caption = caption;\n\n  const payload = {\n    messaging_product: 'whatsapp',\n    to: phone,\n    type: fileType,\n    [fileType]: mediaObj\n  };\n\n  return { json: { payload: JSON.stringify(payload) } };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -800,
+        48
+      ],
+      "id": "b0a28578-7fcd-4f6f-8746-8c4186e26941",
+      "name": "Code in JavaScript OLD"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v19.0/SEU_PHONE_NUMBER_ID/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.payload }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -576,
+        48
+      ],
+      "id": "b70320b2-debf-44e9-b3a2-82c44883866f",
+      "name": "Send Media OLD",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fdcce146-f27f-4b77-a102-9fd7b49fd8f4",
+              "name": "client_phone_number",
+              "value": "={{ $json.body?.conversation.meta.sender.phone_number || $json.client_phone_number }}",
+              "type": "string"
+            },
+            {
+              "id": "88bf6314-cf2c-4449-b391-81d9d5d98ff0",
+              "name": "mensagem",
+              "value": "={{ $json.body?.content || $json.output || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "0222b7c6-bfbf-463b-99be-5740c4e7bf51",
+              "name": "conversation_id",
+              "value": "={{ $json.body?.conversation.id || $json.conversation_id}}",
+              "type": "number"
+            },
+            {
+              "id": "1856ccd1-c94e-4985-8285-d743486178e7",
+              "name": "attachments",
+              "value": "={{ $json.body?.attachments || [] }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -3120,
+        624
+      ],
+      "id": "51f900b8-3ede-41cb-a9c9-06a4225b05ad",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=SEU_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $('Edit Fields').item.json.client_phone_number }}",
+        "textBody": "={{ $('Edit Fields').item.json.mensagem }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        -2000,
+        528
+      ],
+      "id": "42275e1b-8908-4cd4-892e-0bd370c293e7",
+      "name": "Send message",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -2896,
+        624
+      ],
+      "id": "bc97ab0d-7d51-4038-a594-509511567a28",
+      "name": "LastMsg",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f6741ff2-6272-4db7-8a4f-e96404ab82af",
+              "name": "ultima_msg_cliente",
+              "value": "={{ $json.payload.filter(m => m.message_type === 0).sort((a, b) => b.created_at - a.created_at)[0].created_at }}",
+              "type": "number"
+            },
+            {
+              "id": "9c913cd2-9c67-44b2-86ca-a03fad9d4c3d",
+              "name": "horas_desde_ultima",
+              "value": "={{ (Date.now() / 1000 - $json.payload.filter(m => m.message_type === 0).sort((a, b) => b.created_at - a.created_at)[0].created_at) / 3600 }}",
+              "type": "number"
+            },
+            {
+              "id": "f4953a3a-e1a6-402d-98ca-03766f84dfe6",
+              "name": "dentro_janela",
+              "value": "={{ ((Date.now() / 1000 - $json.payload.filter(m => m.message_type === 0).sort((a, b) => b.created_at - a.created_at)[0].created_at) / 3600) < 23 }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2672,
+        624
+      ],
+      "id": "dd781c7f-2291-4c60-80e4-5d8007fa736b",
+      "name": "CalculaJanela"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "cda73e05-00bf-4671-97fe-422233d38f41",
+              "leftValue": "={{ $json.dentro_janela }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2448,
+        624
+      ],
+      "id": "2351a3ff-b811-4639-a8da-7659ec27ca18",
+      "name": "DentrodaJanela"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Edit Fields').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"content\": \"⚠️ MENSAGEM NÃO ENVIADA\\n\\nO cliente não envia mensagem há mais de 24 horas. Por regra do WhatsApp Business, mensagens livres fora dessa janela são pagas.\\n\\nPara reativar a conversa, envie um template aprovado pelo Meta ou aguarde o cliente responder primeiro.\",\n  \"message_type\": \"outgoing\",\n  \"private\": true\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -2224,
+        720
+      ],
+      "id": "18d22ff1-5d8b-486c-936b-65a8b41e4e9e",
+      "name": "AvisaBloqueio",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5ace59ef-c47b-45f7-bdbb-362d441f3aa6",
+              "leftValue": "={{ $('Edit Fields').item.json.attachments.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2224,
+        528
+      ],
+      "id": "4099f5bb-227b-4e9c-b547-2149875579c8",
+      "name": "Has Attachment"
+    },
+    {
+      "parameters": {
+        "jsCode": "const attachments = $('Edit Fields').item.json.attachments || [];\nconst phone = $('Edit Fields').item.json.client_phone_number;\nconst caption = $('Edit Fields').item.json.mensagem || '';\n\nreturn attachments.map((att, index) => {\n  const type = att.file_type === 'file' ? 'document' : att.file_type;\n  const out = { url: att.data_url, type, phone };\n  // legenda só na primeira mídia, e nunca em áudio\n  if (caption && index === 0 && type !== 'audio') out.caption = caption;\n  // nome do arquivo para documentos\n  if (type === 'document') {\n    out.filename = 'documento' + (att.extension ? '.' + att.extension : '');\n  }\n  return { json: out };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2000,
+        336
+      ],
+      "id": "50b93081-10e3-466e-af35-1c7c463e6572",
+      "name": "Prepare MEDIA"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1776,
+        336
+      ],
+      "id": "46f8d51b-ff16-4130-9415-a380ffe05a7d",
+      "name": "Download MEDIA"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v19.0/SEU_PHONE_NUMBER_ID/media",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "messaging_product",
+              "value": "whatsapp"
+            },
+            {
+              "name": "type",
+              "value": "={{ $json.type }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1104,
+        400
+      ],
+      "id": "a20bfc07-f76c-4c52-9f9c-4839ff38a011",
+      "name": "Upload MEDIA",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v19.0/SEU_PHONE_NUMBER_ID/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{ $('Prepare MEDIA').item.json.phone }}\",\n  \"type\": \"{{ $('Prepare MEDIA').item.json.type }}\",\n  \"{{ $('Prepare MEDIA').item.json.type }}\": {\n    \"id\": \"{{ $json.id }}\"{{ $('Prepare MEDIA').item.json.type === 'audio' ? ', \"voice\": true' : '' }}{{ $('Prepare MEDIA').item.json.caption ? ', \"caption\": ' + JSON.stringify($('Prepare MEDIA').item.json.caption) : '' }}{{ $('Prepare MEDIA').item.json.filename ? ', \"filename\": ' + JSON.stringify($('Prepare MEDIA').item.json.filename) : '' }}\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -880,
+        400
+      ],
+      "id": "5495fb6a-606e-4562-a256-a72e9bb9717d",
+      "name": "Send MEDIA",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ffmpeg-api:3000/to-ogg",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1328,
+        240
+      ],
+      "id": "80b3406a-4a2f-43a4-8365-c4d0cfd435af",
+      "name": "Convert OGG"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Prepare MEDIA').item.json.type }}",
+                    "rightValue": "audio",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "f7e7428f-d692-489d-9dde-dd3b6a3e601d"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "audio"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "a9b1807f-3a33-4c7d-9692-40af225f408a",
+                    "leftValue": "={{ $('Prepare MEDIA').item.json.type }}",
+                    "rightValue": "video",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "video"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -1552,
+        320
+      ],
+      "id": "76d06e61-f6eb-4381-969a-c2434afa08c3",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ffmpeg-api:3000/video-wa",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1328,
+        432
+      ],
+      "id": "89954d0e-7174-43ef-8868-e52577284b38",
+      "name": "Convert Video",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Edit Fields').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"content\": \"⚠️ VÍDEO NÃO ENVIADO\\n\\nO vídeo é muito longo para enviar pelo WhatsApp com qualidade aceitável (limite de 16MB da Meta). Grave um trecho mais curto ou envie um link do vídeo.\",\n  \"message_type\": \"outgoing\",\n  \"private\": true\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1104,
+        592
+      ],
+      "id": "bce57de3-dbdb-48d5-a897-559335640ecc",
+      "name": "error fallback",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        2288,
+        1200
+      ],
+      "id": "a4be8ad4-a982-4b56-b6c2-85fbc46fdec1",
+      "name": "A cada 30 min1"
+    },
+    {
+      "parameters": {
+        "url": "https://chat.example.com/api/v1/accounts/1/conversations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "status",
+              "value": "open"
+            },
+            {
+              "name": "assignee_type",
+              "value": "all"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ ($response.body.data.payload || []).length === 0 }}",
+              "requestInterval": 300
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2512,
+        1200
+      ],
+      "id": "9ec3c6cb-9de1-405c-8365-d40cb018ae82",
+      "name": "Get Open Conversations1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data.payload",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2720,
+        1200
+      ],
+      "id": "6681926b-8520-4227-93ea-cbed2253d854",
+      "name": "Split Out1"
+    },
+    {
+      "parameters": {
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $json.id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2944,
+        1200
+      ],
+      "id": "03448d47-8b63-46f9-b2cf-11337b58bc0a",
+      "name": "Get Messages1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map((item, i) => {\n  const msgs = item.json.payload || [];\n  const inbound = msgs.filter(m => m.message_type === 0).sort((a, b) => b.created_at - a.created_at);\n  const ultima = inbound[0];\n  const horas = ultima ? (Date.now() / 1000 - ultima.created_at) / 3600 : 999;\n  const pm = msgs.find(m => m.sender && m.sender.phone_number);\n  const phone = (pm ? pm.sender.phone_number : '').replace('+', '');\n  const conversation_id = msgs[0] ? msgs[0].conversation_id : null;\n  return { json: { conversation_id, phone, horas }, pairedItem: { item: i } };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3168,
+        1200
+      ],
+      "id": "0abd1c32-446e-4a29-bf38-047764292701",
+      "name": "Compute Window1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c1000000-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.horas }}",
+              "rightValue": 23,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "c1000000-0000-4000-8000-000000000002",
+              "leftValue": "={{ $json.horas }}",
+              "rightValue": 23.9,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            },
+            {
+              "id": "c1000000-0000-4000-8000-000000000003",
+              "leftValue": "={{ $json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3392,
+        1200
+      ],
+      "id": "67c9715a-26c5-4107-8ab1-0b71e407643d",
+      "name": "Faixa 23h?1"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "ja_enviou",
+        "key": "=reengaje_teste:{{ $json.conversation_id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        3600,
+        1088
+      ],
+      "id": "0fb6432f-6bc5-4fab-bda8-b86976323095",
+      "name": "Redis GET1",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c1000000-0000-4000-8000-000000000004",
+              "leftValue": "={{ $json.ja_enviou }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3824,
+        1088
+      ],
+      "id": "fb886ab4-ad06-4ffd-89ae-bf31cfc4875e",
+      "name": "Ainda nao enviou?1"
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "=reengaje_teste:{{ $('Compute Window1').item.json.conversation_id }}",
+        "value": "1",
+        "expire": true,
+        "ttl": 7200
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        4272,
+        1008
+      ],
+      "id": "afcb842c-17fa-466c-af33-c1be963fb117",
+      "name": "Redis SET1",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "SEU_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "5511999999999",
+        "textBody": "🧪 [TESTE] Oi! 😊 Passando pra saber se ainda posso te ajudar com aquele carro. Qualquer coisa é só me chamar por aqui! 🚗",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        4496,
+        1008
+      ],
+      "id": "ce00e541-257c-4ec2-a950-4a3d65ba19c0",
+      "name": "Send WhatsApp1",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/549/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "content",
+              "value": "🧪 [TESTE] Oi! 😊 Passando pra saber se ainda posso te ajudar com aquele carro. Qualquer coisa é só me chamar por aqui! 🚗"
+            },
+            {
+              "name": "message_type",
+              "value": "outgoing"
+            },
+            {
+              "name": "private",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4720,
+        1008
+      ],
+      "id": "167237bc-e36c-4bcf-bf56-a3026b42cefc",
+      "name": "Registra no Chatwoot1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3600,
+        1296
+      ],
+      "id": "94a94458-9ca8-4ffc-84a9-58584a9e0139",
+      "name": "Fora da faixa1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3824,
+        1280
+      ],
+      "id": "398ac088-ff56-417b-a91f-7a8d0241c503",
+      "name": "Ja enviou1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4272,
+        1216
+      ],
+      "id": "54b15356-bf93-4c59-8be4-373bd640ce4b",
+      "name": "Fim1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        4048,
+        1088
+      ],
+      "id": "18931bcb-94ba-4c87-a37a-d5325dd4a0cf",
+      "name": "Loop Over Items2"
+    },
+    {
+      "parameters": {
+        "amount": 6
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4944,
+        1008
+      ],
+      "id": "e68958f5-9b61-40d4-8c24-da6f683980bc",
+      "name": "Wait2"
+    },
+    {
+      "parameters": {
+        "content": "# Reacende Janela",
+        "height": 688,
+        "width": 3056
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2160,
+        928
+      ],
+      "typeVersion": 1,
+      "id": "c832d21f-dc82-4949-b8b8-2f13ec1f1910",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "be6c6960-fcba-4e20-9974-5d289afb473a",
+              "name": "client_message",
+              "value": "={{ $('Format Input Data').item.json.MSG }}",
+              "type": "string"
+            },
+            {
+              "id": "0efc11d1-bcf9-49ad-a3a3-4ef442c73ebe",
+              "name": "conversation_id",
+              "value": "={{ $('Get Existing Conversation').isExecuted ? $('Get Existing Conversation').item.json.conversation_id : $('Get New Conversation').item.json.conversation_id }}",
+              "type": "number"
+            },
+            {
+              "id": "0844555f-5efe-4ac8-bb0b-44d5288adba3",
+              "name": "client_name",
+              "value": "={{ $('Format Input Data').item.json.Nome }}",
+              "type": "string"
+            },
+            {
+              "id": "ea851276-ebab-4982-8bed-610d5e0ee0ee",
+              "name": "client_phone_number",
+              "value": "={{ $('Format Input Data').item.json.Telefone }}",
+              "type": "string"
+            },
+            {
+              "id": "25045f29-d33b-4cc3-a5fa-34d5ea67d0be",
+              "name": "message_type",
+              "value": "=0",
+              "type": "number"
+            },
+            {
+              "id": "b0fe913c-815e-41cf-9a44-f50a88683e66",
+              "name": "private",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "4d53de45-ff41-4b70-9cb1-02a72447517b",
+              "name": "sender_type",
+              "value": "contact",
+              "type": "string"
+            },
+            {
+              "id": "dee743f0-d58b-4905-b55e-2fb9d8b93616",
+              "name": "media_url",
+              "value": "={{ $('Format Fields').isExecuted ? $('Format Fields').item.json.media_url : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "8765b16e-a329-45d4-9d9c-46d9f9be8428",
+              "name": "media_text",
+              "value": "={{ $('Format Input Data').item.json.content_media }}",
+              "type": "string"
+            },
+            {
+              "id": "21ad7eeb-5b94-4648-be2d-7b6ca39dae5c",
+              "name": "from",
+              "value": "={{ $('WhatsApp Trigger').item.json.messages[0].referral.source_url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -816,
+        1248
+      ],
+      "id": "8a1fd928-f122-42c3-bb57-e4cc2e0c369b",
+      "name": "Prepare IA Payload"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a0b4c3f8-dce1-4682-8dd5-3e03f70faea4",
+              "leftValue": "={{ $('Format Input Data').item.json.Telefone }}",
+              "rightValue": "5511999999999",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "d167d998-fb86-4956-8357-f9d6bb443b56",
+              "leftValue": "={{ $('Format Input Data').item.json.Telefone }}",
+              "rightValue": "5511999999999",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1536,
+        1232
+      ],
+      "id": "26fb2409-1b67-4aa8-9929-921a0e914f14",
+      "name": "If Dev"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -816,
+        1760
+      ],
+      "id": "dc0504e4-7a28-4aa3-aae2-1be7fbff3b76",
+      "name": "No Operation, do nothing7"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "499bc1e7-1560-4727-862d-39a7db839422",
+              "leftValue": "={{ new Date(new Date().toLocaleString(\"en-US\", {timeZone: \"America/Sao_Paulo\"})).getDay() }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "e1009c57-a3e5-4509-8e72-cbe90c46d445",
+              "leftValue": "={{ new Date(new Date().toLocaleString(\"en-US\", {timeZone: \"America/Sao_Paulo\"})).getDay() }}",
+              "rightValue": 6,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1024,
+        1664
+      ],
+      "id": "96f5c8a7-d8c3-4be3-8684-4e091c0ff098",
+      "name": "EFDS"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').item.json.metadata.phone_number_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{ $('Format Input Data').item.json.Telefone }}\",\n  \"type\": \"text\",\n  \"text\": {\n    \"body\": \"🚗 *Furia Motors* 🚗\\n\\nOlá! {{ $('WhatsApp Trigger').item.json.contacts[0].profile.name }} 😊\\n\\nEstamos fechado agora, nosso horario de funcionamento é das:\\n08:00 às 18:00 de seg a sex\\n08:00 às 12:00 no sab\\n\\nSó mandar um \\\"oi\\\" aqui nesse horário que eu te ajudo a encontrar o melhor veículo.\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -816,
+        1584
+      ],
+      "id": "1fdbbcc9-cd97-470d-94a7-0614e08989ae",
+      "name": "MSGFDS",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Whatsapp media token download"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $json.conversation_id || $('Get Existing Conversation').item.json.conversation_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "content",
+              "value": "=🚗 *Furia Motors* 🚗 \n\nOlá! {{ $('WhatsApp Trigger').item.json.contacts[0].profile.name }} 😊\n\nEspero que você esteja aproveitando bem o fim de semana!\n\nNosso atendimento está fechado agora, mas *dia_da_semana de manhã* já estaremos aqui super animados pra te atender.\n\nÉ só mandar um \\\"oi\\\" aqui que eu mesmo(a) te ajudo a simular tudo com calma e do melhor jeito pra você.\n\nMal posso esperar pra te ajudar a levar esse carro pra casa! 🏠❤️\n\nTenha um ótimo *dia_atual*! ☀️"
+            },
+            {
+              "name": "message_type",
+              "value": "outgoing"
+            },
+            {
+              "name": "private",
+              "value": "false"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -608,
+        1584
+      ],
+      "id": "5be30398-6073-4261-8982-fdbfa9185d15",
+      "name": "Register Message1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Get Existing Conversation').isExecuted ? $('Get Existing Conversation').item.json.conversation_id : $('Get New Conversation').item.json.conversation_id }}/assignments",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "assignee_id",
+              "value": "11"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -816,
+        1440
+      ],
+      "id": "94371025-2273-448f-b2d9-682eb6e10935",
+      "name": "Setar conversa para DEV",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a0b4c3f8-dce1-4682-8dd5-3e03f70faea4",
+              "leftValue": "={{ $('Format Input Data').item.json.Telefone }}",
+              "rightValue": "5511999999999",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "d167d998-fb86-4956-8357-f9d6bb443b56",
+              "leftValue": "={{ $('Format Input Data').item.json.Telefone }}",
+              "rightValue": "5511999999999",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1328,
+        1456
+      ],
+      "id": "867f278d-ab83-4ee3-837e-5d524e49541a",
+      "name": "If Admin"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "s6K05yWE6quWMZso",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/s6K05yWE6quWMZso",
+          "cachedResultName": "Beta 3.0 [BOT] IA Atendimento (Furia)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -544,
+        1248
+      ],
+      "id": "5d08a251-8a72-4dfa-be57-990bed41a792",
+      "name": "Beta BOT"
+    },
+    {
+      "parameters": {
+        "content": "# Debug 1.1",
+        "height": 800,
+        "width": 1232
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1568,
+        1136
+      ],
+      "typeVersion": 1,
+      "id": "6f1ecfc1-b87e-4821-8f85-3584a903294c",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "jsCode": "const textoConsolidado = $('Format and Merge').first().json.texto_consolidado;\nconst items = $input.all();\n\nif (!items || items.length === 0 || !items[0].json.resposta) {\n  return [{ json: { acao: 'continuar', texto_consolidado: textoConsolidado } }];\n}\n\nconst resposta = items[0].json.resposta;\n\n// Resposta vazia = ignorar\nif (resposta === '') {\n  return [{ json: { acao: 'ignorar', texto_consolidado: textoConsolidado } }];\n}\n\nreturn [{ json: { acao: 'prefiltro_hit', resposta_fixa: resposta, texto_consolidado: textoConsolidado } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2944,
+        1312
+      ],
+      "id": "b584238c-5b3b-439c-92a9-59238c64089e",
+      "name": "Evaluate Exact Match"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.acao }}",
+                    "rightValue": "continuar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "cf883f93-1726-445a-b48b-f16e2b80f2c6"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "continuar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "a2625c01-828e-4183-a797-6768a61f011f",
+                    "leftValue": "={{ $json.acao }}",
+                    "rightValue": "prefiltro_hit",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "prefiltro hit"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6ce1f0b0-faf0-46d5-98e3-9acbe3282504",
+                    "leftValue": "={{ $json.acao }}",
+                    "rightValue": "ignorar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ignorar"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -2720,
+        1296
+      ],
+      "id": "b8fc6d82-fa26-4296-bac6-aa44aaf65d21",
+      "name": "Route Match Action"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -2496,
+        1408
+      ],
+      "id": "f7c583dc-dfe9-457a-b38d-33694988227b",
+      "name": "Ignore Action"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT metadata->>'resposta' AS resposta\nFROM respostas_padrao\nWHERE content = LOWER(TRIM($1))\nLIMIT 1;",
+        "options": {
+          "queryReplacement": "={{ $('Format and Merge').first().json.texto_consolidado }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3168,
+        1312
+      ],
+      "id": "978e61f0-4ca9-47cc-91a9-91593215f303",
+      "name": "Check Exact Match",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "=saudacao_enviada:{{ $('Workflow Trigger').item.json.conversation_id }}",
+        "value": "1",
+        "expire": true,
+        "ttl": 82800
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -2496,
+        1264
+      ],
+      "id": "5f658739-fa3c-4775-8d7c-15a9f09cbf7d",
+      "name": "SET Greeting Sent",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "saudacao_enviada",
+        "key": "=saudacao_enviada:{{ $('Workflow Trigger').item.json.conversation_id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -2944,
+        1632
+      ],
+      "id": "a6664e45-f4de-4e36-81b1-02525cd56dfe",
+      "name": "GET Greeting Status",
+      "credentials": {
+        "redis": {
+          "id": "",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "858e98e8-3ccb-4c82-b430-3ce744b3e96c",
+              "leftValue": "={{ $json.saudacao_enviada }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2720,
+        1632
+      ],
+      "id": "71b802c9-639f-4e32-b580-d27bf9912f36",
+      "name": "Greeting EXISTS"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO mensagens_ia (conversa_id, role, content)\nVALUES ($1, 'assistant', $2);",
+        "options": {
+          "queryReplacement": "={{ $('Montar contexto pra IA').first().json.conversa_id }},{{ $('Evaluate Exact Match').item.json.resposta_fixa }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -2928,
+        1872
+      ],
+      "id": "1fe68aab-1d8f-4b2a-ac12-b155e81f4f95",
+      "name": "Salvar resposta do pré-filtro",
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c772ae14-e624-44fa-89ae-a9b1b38b2c6c",
+              "leftValue": "={{ $json.media_urls.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -3168,
+        1632
+      ],
+      "id": "69ebd9de-7cdc-4ddb-97f0-2a11c97857a0",
+      "name": "Has Media"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3b7ca7e2-34fc-4f2e-8bf9-df38bdddf325",
+              "name": "output",
+              "value": "={{ $('Evaluate Exact Match').item.json.resposta_fixa }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2704,
+        1872
+      ],
+      "id": "698c845f-5ff1-440d-8f5a-3be71803ace9",
+      "name": "setprefiltro"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "3559cc3b-e02e-4179-abd2-fe7ac224ed66",
+              "leftValue": "={{ (() => { try { return $('Evaluate Exact Match').item.json.acao } catch(e) { return '' } })() }}",
+              "rightValue": "prefiltro_hit",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -3152,
+        1872
+      ],
+      "id": "cea3b30d-41c0-4095-b43d-a82a4e3ee9f7",
+      "name": "If pre filtro"
+    },
+    {
+      "parameters": {
+        "content": "# IA",
+        "height": 1008,
+        "width": 1184
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -3408,
+        1120
+      ],
+      "typeVersion": 1,
+      "id": "b876cc15-c13c-4118-bed7-26f3a29fbf77",
+      "name": "Sticky Note7"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente de Conversa",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente de Conversa",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "GET People Paginated",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET People Paginated": {
+      "main": [
+        [
+          {
+            "node": "Remover quem nao tem telefone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrair e montar systemId JS": {
+      "main": [
+        []
+      ]
+    },
+    "Tem telefone": {
+      "main": [
+        [],
+        [
+          {
+            "node": "No Operation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        []
+      ]
+    },
+    "systemid verificacao": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        []
+      ]
+    },
+    "Remover quem nao tem telefone": {
+      "main": [
+        [
+          {
+            "node": "Duplicatas de numeros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicatas de numeros": {
+      "main": [
+        [
+          {
+            "node": "nono digito",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "nono digito": {
+      "main": [
+        [
+          {
+            "node": "systemid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "systemid": {
+      "main": [
+        [
+          {
+            "node": "pegar pra atualizar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request3": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pegar pra atualizar": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres PGVector Store": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Postgres PGVector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Postgres PGVector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Postgres PGVector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript OLD": {
+      "main": [
+        [
+          {
+            "node": "Send Media OLD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "LastMsg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LastMsg": {
+      "main": [
+        [
+          {
+            "node": "CalculaJanela",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CalculaJanela": {
+      "main": [
+        [
+          {
+            "node": "DentrodaJanela",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DentrodaJanela": {
+      "main": [
+        [
+          {
+            "node": "Has Attachment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AvisaBloqueio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Attachment": {
+      "main": [
+        [
+          {
+            "node": "Prepare MEDIA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare MEDIA": {
+      "main": [
+        [
+          {
+            "node": "Download MEDIA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download MEDIA": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload MEDIA": {
+      "main": [
+        [
+          {
+            "node": "Send MEDIA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert OGG": {
+      "main": [
+        [
+          {
+            "node": "Upload MEDIA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Convert OGG",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Convert Video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upload MEDIA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Video": {
+      "main": [
+        [
+          {
+            "node": "Upload MEDIA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "error fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A cada 30 min1": {
+      "main": [
+        [
+          {
+            "node": "Get Open Conversations1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Open Conversations1": {
+      "main": [
+        [
+          {
+            "node": "Split Out1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out1": {
+      "main": [
+        [
+          {
+            "node": "Get Messages1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Messages1": {
+      "main": [
+        [
+          {
+            "node": "Compute Window1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Window1": {
+      "main": [
+        [
+          {
+            "node": "Faixa 23h?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Faixa 23h?1": {
+      "main": [
+        [
+          {
+            "node": "Redis GET1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fora da faixa1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis GET1": {
+      "main": [
+        [
+          {
+            "node": "Ainda nao enviou?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ainda nao enviou?1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ja enviou1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis SET1": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send WhatsApp1": {
+      "main": [
+        [
+          {
+            "node": "Registra no Chatwoot1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registra no Chatwoot1": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items2": {
+      "main": [
+        [
+          {
+            "node": "Fim1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Redis SET1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare IA Payload": {
+      "main": [
+        [
+          {
+            "node": "Beta BOT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Dev": {
+      "main": [
+        [
+          {
+            "node": "Prepare IA Payload",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "EFDS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If Admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EFDS": {
+      "main": [
+        [
+          {
+            "node": "MSGFDS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MSGFDS": {
+      "main": [
+        [
+          {
+            "node": "Register Message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Exact Match": {
+      "main": [
+        [
+          {
+            "node": "Route Match Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Match Action": {
+      "main": [
+        [],
+        [
+          {
+            "node": "SET Greeting Sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ignore Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Exact Match": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Exact Match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Greeting Status": {
+      "main": [
+        [
+          {
+            "node": "Greeting EXISTS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar resposta do pré-filtro": {
+      "main": [
+        [
+          {
+            "node": "setprefiltro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Media": {
+      "main": [
+        [],
+        [
+          {
+            "node": "GET Greeting Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If pre filtro": {
+      "main": [
+        [
+          {
+            "node": "Salvar resposta do pré-filtro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {},
+  "tags": []
+}

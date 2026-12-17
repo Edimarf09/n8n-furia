@@ -1,0 +1,493 @@
+{
+  "name": "2.1 [OUT] Chatwoot → WhatsApp (Atendente humano)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "chatwoot_resposta",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -512,
+        -208
+      ],
+      "id": "b351431a-20be-40c2-8d69-d16df7ab4f54",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "523632f4-8df5-449d-88e6-119e6ffa2624",
+              "leftValue": "={{ $json.body.message_type }}",
+              "rightValue": "outgoing",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "14e0f615-2aa9-4888-bc3b-819980b3279e",
+              "leftValue": "={{ $json.body.private }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "51498afb-c977-4235-9ce0-a59f5d03ada3",
+              "leftValue": "={{ $json.body.sender.type }}",
+              "rightValue": "user",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "44248d02-7999-4ceb-b54d-26b2d1bc4d0d",
+              "leftValue": "={{ $json.body.event }}",
+              "rightValue": "message_created",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "34673b1a-9e37-444e-ab2e-bbceb02d4a25",
+              "leftValue": "={{ $json.body.sender.id }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -64,
+        -32
+      ],
+      "id": "1dbdb5a1-2847-4405-88f4-82e4f91f516d",
+      "name": "RespostaDeAtendente"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "2cfa8460-3999-471a-9eed-c3a51ba93be1",
+              "leftValue": "={{ $json.body.content_type }}",
+              "rightValue": "input_csat",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -288,
+        -208
+      ],
+      "id": "9c94f527-64e6-4062-aa55-d808a1840694",
+      "name": "ISCSAT"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        160,
+        160
+      ],
+      "id": "facac6cc-4c01-42c1-aff5-829c69b7e281",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "vIJ0THQsn6wKvdt3",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/vIJ0THQsn6wKvdt3",
+          "cachedResultName": "2.3 [CORE] Envio WhatsApp (Janela 24h + CSAT)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1392,
+        -96
+      ],
+      "id": "2657906c-9e6e-4a30-90cf-90ca1ebf52b4",
+      "name": "Call '2.3 [CORE] Envio WhatsApp (Janela 24h + CSAT)'"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "19576efd-4d2a-4276-be3a-0e39ca7b131a",
+              "leftValue": "={{ $('Webhook').item.json.body.conversation.meta.assignee }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        384,
+        -32
+      ],
+      "id": "bdac3320-eee3-472a-a3af-e348bc55ecf0",
+      "name": "Sem Assignee"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "31e7766a-d95b-4ef1-8ef6-24ba41d66739",
+              "leftValue": "={{ $('Webhook').item.json.body.conversation.status }}",
+              "rightValue": "open",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "2103d202-db5e-40be-8e28-4eac82cd00d1",
+              "leftValue": "={{ $('Webhook').item.json.body.conversation.status }}",
+              "rightValue": "pending",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        608,
+        192
+      ],
+      "id": "7e98ba79-05ad-4703-9a1d-a19a3527629b",
+      "name": "Status Valido"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/{{ $('Webhook').item.json.body.account.id }}/conversations/{{ $('Webhook').item.json.body.conversation.id }}/assignments",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"assignee_id\": {{ $('Webhook').item.json.body.sender.id }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        896,
+        176
+      ],
+      "id": "e2557971-64c7-4fc2-b321-bb80dbc4155b",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9d5c55a9-5675-4f14-88e9-26501760ce59",
+              "name": "body",
+              "value": "={{ $('Webhook').item.json.body }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1136,
+        -96
+      ],
+      "id": "1ff146a5-0138-474c-9a44-2cb68afdeef5",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chat.example.com/api/v1/accounts/1/conversations/{{ $('Webhook').item.json.body.conversation.id }}/labels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n      \"labels\": [\"humano\"]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        160,
+        -32
+      ],
+      "id": "b6aaba16-6a34-48be-b4d2-22ace2a9a8d0",
+      "name": "Add humano Tag",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "ChatwootAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "U53Y8ZHmaPYrt3tn",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/U53Y8ZHmaPYrt3tn",
+          "cachedResultName": "1.2 [WPP] Remover da Fila"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "conversation_id": "={{ $('Webhook').item.json.body.conversation.id }}"
+          },
+          "matchingColumns": [
+            "conversation_id"
+          ],
+          "schema": [
+            {
+              "id": "conversation_id",
+              "displayName": "conversation_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        160,
+        -224
+      ],
+      "id": "c9b5d875-2fab-4f3e-9831-8b8d211eb2de",
+      "name": "Call '1.2 [WPP] Remover da Fila'"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "ISCSAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RespostaDeAtendente": {
+      "main": [
+        [
+          {
+            "node": "Add humano Tag",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Call '1.2 [WPP] Remover da Fila'",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ISCSAT": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "RespostaDeAtendente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sem Assignee": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status Valido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status Valido": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Call '2.3 [CORE] Envio WhatsApp (Janela 24h + CSAT)'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add humano Tag": {
+      "main": [
+        [
+          {
+            "node": "Sem Assignee",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

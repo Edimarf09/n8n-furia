@@ -1,0 +1,52 @@
+{
+  "name": "3.4 [BOT] GET Hora",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2486eb31-d174-4c47-9cfa-f2fdef519d29",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const br = new Date(new Date().toLocaleString(\"en-US\", { timeZone: \"America/Sao_Paulo\" }));\n\nconst diasSemana = [\"domingo\",\"segunda\",\"terça\",\"quarta\",\"quinta\",\"sexta\",\"sábado\"];\nconst hora = br.getHours();\nconst minuto = br.getMinutes();\nconst diaNum = br.getDay();\n\nconst abreHora = 8, fechaHora = 18;\nconst diaUtil = diaNum >= 1 && diaNum <= 5;\nconst aberto = diaUtil && hora >= abreHora && hora < fechaHora;\n\nreturn [{\n  json: {\n    data: br.toLocaleDateString(\"pt-BR\"),\n    hora: `${String(hora).padStart(2,\"0\")}:${String(minuto).padStart(2,\"0\")}`,\n    dia_semana: diasSemana[diaNum],\n    horario_funcionamento: \"Segunda a sexta, das 08:00 às 18:00\",\n    aberto_agora: aberto\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "0e05939c-14c4-4560-84eb-98e531ddfbe1",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {},
+  "tags": []
+}

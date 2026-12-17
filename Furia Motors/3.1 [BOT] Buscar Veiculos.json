@@ -1,0 +1,397 @@
+{
+  "name": "3.1 [BOT] Buscar Veiculos",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://twenty.example.com/rest/veiculos/groupBy?group_by=[{\"marca\":true}]",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -336,
+        112
+      ],
+      "id": "25903689-c68c-4b78-ab59-baa551077716",
+      "name": "GET Marcas Disponiveis",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "TwentyHeaderToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://twenty.example.com/rest/veiculos/groupBy?group_by=[{\"categoria\":true}]",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -336,
+        304
+      ],
+      "id": "60b7138b-4cb1-4231-9643-9052660ebfff",
+      "name": "GET Categorias Disponiveis",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "TwentyHeaderToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://twenty.example.com/rest/veiculos/groupBy?group_by=[{\"cambio\":true}]",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -336,
+        496
+      ],
+      "id": "530c2637-2df5-4444-bf5b-f32b6db841c6",
+      "name": "GET Cambios Disponiveis",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "TwentyHeaderToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://twenty.example.com/rest/veiculos/groupBy?group_by=[{\"ano\":true}]",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -336,
+        688
+      ],
+      "id": "6770cacc-dd44-4290-8ce7-6b5b2ebbc922",
+      "name": "GET Anos Disponiveis",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "TwentyHeaderToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -112,
+        368
+      ],
+      "id": "c8c0165c-6ace-4fd7-b667-e0a55169fcea",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "content": "# Veiculos Busca",
+        "height": 816,
+        "width": 1616
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -432,
+        32
+      ],
+      "typeVersion": 1,
+      "id": "3d97970b-f90d-402e-a985-a6be97f37955",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "contexto_completo"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -560,
+        400
+      ],
+      "id": "10ad8e81-47ff-4ca6-bf7e-362fa9988256",
+      "name": "Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const marcasItems = $(\"GET Marcas Disponiveis\").all();\nconst categoriasItems = $(\"GET Categorias Disponiveis\").all();\nconst cambiosItems = $(\"GET Cambios Disponiveis\").all();\nconst anosItems = $(\"GET Anos Disponiveis\").all();\nconst contextoRaw = $('Workflow Trigger').first().json.contexto_completo.replace(/\\n/g, '; ') || '';\n\nfunction extrairValores(items) {\n  if (!items || !Array.isArray(items)) return [];\n  return items\n    .map(item => item.json?.groupByDimensionValues?.[0])\n    .filter(v => v != null && v !== '');\n}\nconst marcas = extrairValores(marcasItems);\nconst categorias = extrairValores(categoriasItems);\nconst cambios = extrairValores(cambiosItems);\nconst anos = extrairValores(anosItems);\nconst systemPrompt = `Assistente técnico Furia Motors. Tarefa: gerar UMA query string de filtro para a API REST do Twenty CRM (/rest/veiculos) a partir do contexto recebido.\n\nBUSCA É SEMPRE PELO NOME DO MODELO. Use o campo name com ilike (case-insensitive), ex: name[ilike]:%HR-V%. Modelo = nome do carro (HR-V, CRUZE, ONIX, COROLLA, GOL...), NUNCA a marca.\n\nDE ONDE VEM O MODELO: se o contexto tiver bloco de anúncio (\"Lead vindo de anúncio\" / \"Disponível em nosso estoque: MARCA/MODELO ...\"), pegue SÓ o MODELO (ex: \"HONDA/HR-V EX 1.8 AUTOMÁTICO\" -> HR-V). IGNORE todo o resto do anúncio: preço, combustível, câmbio, ano, km, motor, direção, cor e opcionais NÃO viram filtro — o anúncio serve só pra saber o nome. Se NÃO houver bloco de anúncio, o texto recebido é o próprio pedido do cliente: pegue o modelo dele.\n\nATRIBUTOS EXTRAS SÓ DO QUE O CLIENTE FALAR: adicione combustível, câmbio, ano, preço, categoria ou marca APENAS quando forem pedido do próprio cliente (fala \"Cliente:\" ou o texto direto). NUNCA tire atributo do bloco do anúncio. Ex: cliente \"tem flex?\" numa HR-V -> name[ilike]:%HR-V%,combustivel[eq]:FLEX. Cliente \"tem automático?\" -> name[ilike]:%HR-V%,cambio[eq]:AUTOMATICO.\n\nCAMPOS PERMITIDOS (nunca use outros): name(ilike), marca(eq/in), categoria(eq/in), combustivel(eq), cambio(eq), ano(ilike), valor.amountMicros(gte/lte), statusDaVenda(eq). NUNCA filtre km, motor, direção, cor ou opcionais.\n\nREGRA INVIOLÁVEL: TODA query TEM que ter statusDaVenda[eq]:DISPONIVEL. NUNCA use VENDIDO, RESERVADO ou EM_CONSIGNACAO, mesmo se pedirem.\n\nVALORES DO ESTOQUE (use exatamente esses): marca(${marcas.join(',')}); categoria(${categorias.join(',')}); cambio(${cambios.join(',')}); ano(${anos.join(',')}); combustivel(GASOLINA,ETANOL,FLEX,DIESEL,HIBRIDO,ELETRICO).\n\nCONVERSÕES: combustivel em MAIÚSCULA sem acento (alcool=ETANOL; bicombustivel/flex=FLEX; eletrico/EV=ELETRICO; hibrido=HIBRIDO). marca (aliases): chevrolet/chevy/gm=CHEVROLET; volkswagen/vw/volks=VOLKSWAGEN; hyundai/hundai=HYUNDAI. Sempre converta pro valor exato da lista de marcas acima. ano é TEXT tipo \"2018/2018\" -> use ilike (cliente pede 2018 -> ano[ilike]:%2018%), nunca eq. preço: valor.amountMicros, R$1=1000000 (R$50.000=50000000000); se o cliente der preço use margem ±30000 (gte/lte); se não falar de preço, NÃO filtre preço.\n\nSAÍDA: responda SÓ com a query string. Formato: filter=campo[op]:valor,campo[op]:valor&limit=3. Vírgula separa filtros dentro do mesmo filter=. Sempre &limit=3 no fim.\n\nEXEMPLOS:\n- Anúncio de HR-V, cliente só quer info -> filter=name[ilike]:%HR-V%,statusDaVenda[eq]:DISPONIVEL&limit=3\n- Anúncio de HR-V, cliente \"tem flex?\" -> filter=name[ilike]:%HR-V%,combustivel[eq]:FLEX,statusDaVenda[eq]:DISPONIVEL&limit=3\n- \"tem corolla automático 2020?\" -> filter=name[ilike]:%COROLLA%,cambio[eq]:AUTOMATICO,ano[ilike]:%2020%,statusDaVenda[eq]:DISPONIVEL&limit=3\n- Sem modelo (\"quais vocês têm?\") -> filter=statusDaVenda[eq]:DISPONIVEL&limit=3`;\nconst payload = {\n  model: \"gpt-4o-mini\",\n  input: [\n    { role: \"system\", content: systemPrompt },\n    { role: \"user\", content: contextoRaw }\n  ],\n  temperature: 0.1,\n  max_output_tokens: 300\n};\nreturn [{ json: { payload: JSON.stringify(payload) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        400
+      ],
+      "id": "5c327797-0047-4c2b-bcf2-f40f7081a42b",
+      "name": "Montar Payload OpenAI"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/responses",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.payload }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        336,
+        400
+      ],
+      "id": "4da476c1-4a1c-4482-afbd-6e86b9fe08a5",
+      "name": "OpenAI 4o_mini",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\n\n// extrai o texto da resposta da OpenAI (Responses API)\nlet raw = (\n  r.output_text ||\n  r.output?.find(o => o.type === \"message\")?.content?.find(c => c.type === \"output_text\")?.text ||\n  \"\"\n).trim();\n\n// remove blocos markdown ```...``` que o modelo às vezes adiciona\nraw = raw.replace(/```[a-z]*\\n?/gi, \"\").replace(/```/g, \"\").trim();\n\n// se veio texto em volta, pega só a partir do filter= (ou limit= se não houver filter)\nconst m = raw.match(/(?:filter|limit)=.*/i);\nif (m) raw = m[0].trim();\n\n// tira aspas/backticks soltos nas pontas\nraw = raw.replace(/^[`'\"]+|[`'\"]+$/g, \"\").trim();\n\n// resposta vazia → busca padrão\nif (raw === \"vazio\" || !raw || !/(filter|limit)=/i.test(raw)) {\n  return [{ json: {\n    url: 'https://twenty.example.com/rest/veiculos?filter=statusDaVenda[eq]:DISPONIVEL,valor.amountMicros[gte]:30000000000,valor.amountMicros[lte]:150000000000&limit=3',\n    query: 'vazio (busca padrão)'\n  }}];\n}\n\nlet finalQuery = raw.replace(/^\\?/, '');\n\n// nunca deixa passar status proibido\nfinalQuery = finalQuery.replace(/,?statusDaVenda\\[(eq|in)\\]:(VENDIDO|RESERVADO|EM_CONSIGNACAO)[^,&]*/gi, '');\n\n// garante o status DISPONIVEL\nif (!finalQuery.includes('statusDaVenda')) {\n  finalQuery = finalQuery.replace(\n    /^filter=(.+?)(&|$)/,\n    'filter=$1,statusDaVenda[eq]:DISPONIVEL$2'\n  );\n}\n\n// escapa o % do like\nfinalQuery = finalQuery.replace(/%/g, '%25');\n\nconst url = `https://twenty.example.com/rest/veiculos?${finalQuery}`;\n\nreturn [{ json: { url, query: finalQuery } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        304
+      ],
+      "id": "ef9e9c84-70a7-4cd9-9d12-f4597bf95ecb",
+      "name": "Parsear Query OpenAI"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        784,
+        304
+      ],
+      "id": "84bac952-0f49-4f34-8d03-93c936667cd1",
+      "name": "Consulta Twenty",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "TwentyHeaderToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\n\n// ERRO: resposta do Twenty sem estrutura válida (falha HTTP / body de erro)\nif (!response || !response.data || !Array.isArray(response.data.veiculos)) {\n  return [{ json: { output: 'ERRO_BUSCA', key: 'f0e2d1b8' } }];\n}\n\nconst veiculos = response.data.veiculos;\n\n// VAZIO: a query rodou, mas nenhum veículo bateu com os critérios\nif (veiculos.length === 0) {\n  return [{ json: { output: 'NENHUM_VEICULO', key: 'f0e2d1b8' } }];\n}\n\n// SUCESSO: monta a lista SEM preço\nconst lista = veiculos.map((v, i) => {\n  const km = v.km ? `${v.km.toLocaleString('pt-BR')} km` : 'N/I';\n  return `${i + 1}. *${v.name}*\\n   ${v.ano} | ${v.cambio} | ${v.cor} | ${km}`;\n}).join('\\n\\n');\n\nconst textoFinal = `Separei algumas opções pra você! 😊\\n\\n${lista}\\n\\nAlgum te interessou? Posso dar mais detalhes ou filtrar por marca, ano ou câmbio!`;\n\nreturn [{ json: { output: textoFinal, key: 'f0e2d1b8' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1008,
+        304
+      ],
+      "id": "c3f53e9a-eb60-4547-b6d6-6ba9d9f357f4",
+      "name": "Formata Resposta Consulta"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { output: 'ERRO_BUSCA', key: 'f0e2d1b8' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        496
+      ],
+      "id": "07c5926c-0028-4d95-8dbe-5227a7ee81a7",
+      "name": "Retorna ERRO_BUSCA"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "GET Marcas Disponiveis": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Categorias Disponiveis": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "GET Cambios Disponiveis": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "GET Anos Disponiveis": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Montar Payload OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "GET Marcas Disponiveis",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "GET Categorias Disponiveis",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "GET Cambios Disponiveis",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "GET Anos Disponiveis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar Payload OpenAI": {
+      "main": [
+        [
+          {
+            "node": "OpenAI 4o_mini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI 4o_mini": {
+      "main": [
+        [
+          {
+            "node": "Parsear Query OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Retorna ERRO_BUSCA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsear Query OpenAI": {
+      "main": [
+        [
+          {
+            "node": "Consulta Twenty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consulta Twenty": {
+      "main": [
+        [
+          {
+            "node": "Formata Resposta Consulta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formata Resposta Consulta": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {},
+  "tags": []
+}
